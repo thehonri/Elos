@@ -61,7 +61,10 @@
   --font-sans: ui-rounded, "SF Pro Rounded", var(--font-nunito), -apple-system, system-ui, sans-serif;
 }
 
-html, body { background: var(--bg); color: var(--ink); }
+html, body { background: var(--bg); color: var(--ink); overscroll-behavior: none; }
+/* Moldura fixa do app: só o miolo rola; a barra inferior nunca se mexe (iOS elástico). */
+.app-shell { position: fixed; inset: 0; height: 100dvh; }
+.app-scroll { overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; min-height: 0; }
 body {
   font-family: ui-rounded, "SF Pro Rounded", var(--font-nunito), -apple-system, system-ui, sans-serif;
   letter-spacing: -0.01em;
@@ -112,10 +115,16 @@ textarea.input { padding: .8rem 1.1rem; min-height: 100px; }
   60% { transform: scale(1) }
   100% { opacity: 0; transform: translateY(-60px) scale(.9) }
 }
-.cat-bounce { animation: catb 1.4s ease-in-out infinite; transform-origin: center bottom; }
-@keyframes catb { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
-.cat-ball { animation: ball 1.4s ease-in-out infinite; }
-@keyframes ball { 0%,100% { transform: translateX(-10px) } 50% { transform: translateX(10px) } }
+.cat-ball { animation: ball 2.4s ease-in-out infinite; transform-box: fill-box; }
+@keyframes ball { 0%,100% { transform: translateX(0) } 50% { transform: translateX(-6px) } }
+.cat-paw { animation: paw 2.4s ease-in-out infinite; transform-box: view-box; }
+@keyframes paw { 0%,100% { transform: rotate(0) } 45% { transform: rotate(-18deg) } 55% { transform: rotate(-18deg) } }
+.cat-tail { animation: tail 2.8s ease-in-out infinite; transform-box: view-box; }
+@keyframes tail { 0%,100% { transform: rotate(0) } 50% { transform: rotate(8deg) } }
+.cat-blink { animation: blink 5s infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes blink { 0%,92%,100% { transform: scaleY(1) } 95% { transform: scaleY(.1) } }
+.cat-heart { animation: heartFloat 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes heartFloat { 0%,100% { opacity: .9; translate: 0 0 } 50% { opacity: 1; translate: 0 -4px } }
 .zzz { animation: zzz 3s ease-in-out infinite; }
 @keyframes zzz { 0%,100% { opacity: .2; transform: translateY(0) } 50% { opacity: 1; transform: translateY(-6px) } }
 .breathe { background: var(--mint) !important; animation: breathe 10s ease-in-out infinite; }

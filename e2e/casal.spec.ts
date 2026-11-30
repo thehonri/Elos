@@ -119,7 +119,7 @@ test("igual ontem", async () => {
 
 test("pedido chega ao outro e é marcado feito", async () => {
   await her.goto("/pedidos");
-  await her.getByTestId("ask-chocolate").click();
+  await her.getByTestId("request-panel").getByRole("button", { name: "Traz um chocolate" }).click();
   await expect(her.getByText("Pedido enviado")).toBeVisible();
   await him.goto("/nos");
   const req = him.getByTestId("open-request").filter({ hasText: "Traz um chocolate" });
@@ -133,7 +133,7 @@ test("carinho chega com animação", async () => {
   await expect(her.getByRole("heading", { name: "Nós" })).toBeVisible();
   await her.waitForTimeout(1500); // realtime conectar
   await him.goto("/nos");
-  await him.getByTestId("touch-saudade").click();
+  await him.getByTestId("touch-panel").getByRole("button", { name: "Saudade", exact: true }).click();
   await expect(her.getByTestId("incoming-touch")).toContainText("Saudade");
   await her.reload();
   await expect(her.getByTestId("last-touch")).toContainText("Saudade");

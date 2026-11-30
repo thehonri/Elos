@@ -42,8 +42,11 @@ export async function sendRequest(coupleId: string, from: string, to: string, ty
   return data.id as string;
 }
 
-export async function sendTouch(coupleId: string, from: string, to: string, kind: string) {
-  const { data, error } = await sb().from("touches").insert({ couple_id: coupleId, from_user: from, to_user: to, kind }).select("id").single();
+/** kind fixo (saudade, pensando...) ou qualquer texto (vira kind "custom"). */
+export async function sendTouch(coupleId: string, from: string, to: string, kindOrText: string) {
+  const fixed = ["saudade", "pensando", "bom_dia", "orgulho", "ronronar"].includes(kindOrText);
+  const row = fixed ? { kind: kindOrText } : { kind: "custom", custom_text: kindOrText.slice(0, 140) };
+  const { data, error } = await sb().from("touches").insert({ couple_id: coupleId, from_user: from, to_user: to, ...row }).select("id").single();
   if (error) throw error;
   api("/api/notify", { kind: "touch", id: data.id }).catch(() => {});
 }

@@ -6,6 +6,7 @@ import { todayIn } from "@/lib/dates";
 import { Header, Section, Toast } from "@/components/ui";
 import { useToast } from "@/components/useToast";
 import { VaultCard, type VaultItem } from "@/components/VaultCard";
+import { Sheet } from "@/components/Sheet";
 
 const KINDS = [
   { id: "phrase", label: "Uma frase" },
@@ -21,6 +22,7 @@ export default function Cofre() {
   const [text, setText] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [petId, setPetId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<VaultItem | null>(null);
   const toast = useToast();
   const today = todayIn(me?.timezone);
 
@@ -55,6 +57,20 @@ export default function Cofre() {
     load();
   }
 
+  async function remove(v: VaultItem) {
+    if (v.storage_path) await sb().storage.from("elo").remove([v.storage_path]);
+    await sb().from("vault_items").delete().eq("id", v.id);
+    toast.show("Apagado do Cofre");
+    load();
+  }
+  async function saveEdit() {
+    if (!editing) return;
+    await sb().from("vault_items").update({ content: editing.content?.trim() || null }).eq("id", editing.id);
+    setEditing(null);
+    toast.show("Salvo");
+    load();
+  }
+
   const md = today.slice(5);
   const yearAgo = items.filter((i) => i.created_at.slice(5, 10) === md && i.created_at.slice(0, 4) < today.slice(0, 4));
 
@@ -86,10 +102,23 @@ export default function Cofre() {
           )}
         </Section>
         <div className="flex flex-col gap-3">
-          {items.map((v) => <VaultCard key={v.id} item={v} />)}
+          {items.map((v) => (
+            <div key={v.id}>
+              {v.kind === "message" && v.author === me.user_id && <p className="label mb-1 ml-2">{v.delivered_at ? "já entregue" : "guardada para um dia difícil"}</p>}
+              <VaultCard item={v} onDelete={v.author === me.user_id ? () => remove(v) : undefined} onEdit={v.author === me.user_id ? () => setEditing(v) : undefined} />
+            </div>
+          ))}
           {!items.length && <p className="text-center text-sm text-[var(--muted)]">O Cofre ainda está vazio. Guarde uma coisa boa hoje.</p>}
         </div>
       </div>
+      <Sheet open={!!editing} onClose={() => setEditing(null)} title="Editar">
+        {editing && (
+          <div className="flex flex-col gap-3">
+            <textarea className="input" maxLength={500} value={editing.content ?? ""} onChange={(e) => setEditing({ ...editing, content: e.target.value })} aria-label="Texto" />
+            <button className="btn" onClick={saveEdit}>Salvar</button>
+          </div>
+        )}
+      </Sheet>
       <Toast text={toast.text} />
     </main>
   );

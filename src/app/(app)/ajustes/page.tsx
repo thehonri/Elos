@@ -111,6 +111,13 @@ export default function Ajustes() {
       <div className="flex flex-col gap-5 px-6">
         {!partner && <Section title="Convite"><InviteBox /></Section>}
 
+        <Section title="Você">
+          <form className="flex gap-2" onSubmit={async (e) => { e.preventDefault(); const n = (new FormData(e.currentTarget).get("name") as string).trim(); if (!n) return; await sb().from("profiles").update({ name: n.slice(0, 40) }).eq("user_id", me.user_id); await refresh(); toast.show("Nome salvo"); }}>
+            <input name="name" className="input" defaultValue={me.name} maxLength={40} aria-label="Seu nome" />
+            <button className="btn">Salvar</button>
+          </form>
+        </Section>
+
         <Section title="Compartilhamento">
           <button className={`btn w-full ${share?.paused_at ? "" : "btn-soft"}`} onClick={pause} data-testid="settings-pause">
             {share?.paused_at ? "Retomar compartilhamento" : "Pausar compartilhamento agora"}

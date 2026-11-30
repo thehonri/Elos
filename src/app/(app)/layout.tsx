@@ -1,5 +1,5 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useApp } from "@/lib/app-context";
@@ -18,6 +18,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const path = usePathname();
   const fullscreen = path.startsWith("/checkin");
+  const scroller = useRef<HTMLDivElement>(null);
+  // cada tela nova começa do topo (a rolagem agora é do miolo, não da janela)
+  useEffect(() => { scroller.current?.scrollTo({ top: 0 }); }, [path]);
 
   useEffect(() => {
     if (!ready) return;
@@ -30,10 +33,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="mx-auto min-h-dvh max-w-md">
-      <div className={fullscreen ? "" : "pb-28"}>{children}</div>
+    <div className="app-shell mx-auto flex max-w-md flex-col">
+      <div ref={scroller} className="app-scroll flex-1" data-testid="app-scroll">
+        <div className={fullscreen ? "" : "pb-8"}>{children}</div>
+      </div>
       {!fullscreen && (
-        <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 bg-[var(--card)]/90 shadow-[0_-8px_24px_rgba(16,60,52,.06)] backdrop-blur-xl" aria-label="Principal">
+        <nav className="safe-bottom z-40 shrink-0 bg-[var(--card)] shadow-[0_-8px_24px_rgba(16,60,52,.06)]" aria-label="Principal">
           <ul className="mx-auto flex max-w-md justify-around pt-1.5">
             {NAV.map(({ href, label, Icon }) => {
               const active = path === href || path.startsWith(href + "/");

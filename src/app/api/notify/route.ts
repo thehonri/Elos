@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   if (kind === "touch") {
     const { data: t } = await db.from("touches").select("*").eq("id", id).eq("from_user", user.id).single();
     if (!t) return json({ error: "Não encontrado" }, 404);
-    return json({ sent: await pushTo(t.to_user, { title: name, body: touchLabel(t.kind), url: "/nos", tag: "touch" }) });
+    return json({ sent: await pushTo(t.to_user, { title: name, body: touchLabel(t.kind, t.custom_text), url: "/nos", tag: "touch" }) });
   }
   if (kind === "care") {
     const { data: c } = await db.from("care_actions").select("*").eq("id", id).eq("by_user", user.id).single();

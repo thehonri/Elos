@@ -62,7 +62,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       db.from("share_settings").select("*").eq("user_id", session.user.id).maybeSingle(),
       db.from("partner_profile").select("*").maybeSingle(),
       db.from("couples").select("invite_code").maybeSingle(),
-      db.from("pets").select("*").order("created_at"),
+      db.from("pets").select("*").order("created_at").order("name"),
     ]);
     setState({
       ready: true,

@@ -2,8 +2,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { sb, api } from "@/lib/supabase";
 import { useApp } from "@/lib/app-context";
-import { quickRequests, requestLabel, REACTIONS, TOUCHES } from "@/lib/content";
-import { sendRequest, sendTouch } from "@/lib/support";
+import { requestLabel, REACTIONS } from "@/lib/content";
+import { RequestPanel } from "@/components/RequestPanel";
+import { TouchPanel } from "@/components/TouchPanel";
 import { Header, Section, Toast } from "@/components/ui";
 import { useToast } from "@/components/useToast";
 import { IconCheck } from "@/components/Icons";
@@ -13,8 +14,6 @@ type Req = { id: string; from_user: string; to_user: string; type: string; custo
 export default function Pedidos() {
   const { me, partner } = useApp();
   const [list, setList] = useState<Req[]>([]);
-  const [custom, setCustom] = useState("");
-  const [showCustom, setShowCustom] = useState(false);
   const toast = useToast();
 
   const load = useCallback(async () => {
@@ -30,13 +29,6 @@ export default function Pedidos() {
   if (!me) return null;
   const who = partner?.name || "seu amor";
 
-  async function ask(type: string, text?: string) {
-    if (!partner) { toast.show("Seu amor ainda não entrou no Elo"); return; }
-    await sendRequest(me!.couple_id, me!.user_id, partner.user_id, type, text);
-    toast.show(`Pedido enviado pra ${who}`);
-    setCustom(""); setShowCustom(false);
-    load();
-  }
   async function done(r: Req) {
     await sb().from("requests").update({ status: "done", done_at: new Date().toISOString() }).eq("id", r.id);
     api("/api/notify", { kind: "request_done", id: r.id }).catch(() => {});
@@ -46,10 +38,10 @@ export default function Pedidos() {
     await sb().from("requests").update({ reaction }).eq("id", r.id);
     load();
   }
-  async function touch(kind: string) {
-    if (!partner) return;
-    await sendTouch(me!.couple_id, me!.user_id, partner.user_id, kind);
-    toast.show("Carinho enviado");
+  async function cancel(r: Req) {
+    await sb().from("requests").delete().eq("id", r.id);
+    toast.show("Pedido cancelado");
+    load();
   }
 
   const open = list.filter((r) => r.status === "open");
@@ -60,25 +52,11 @@ export default function Pedidos() {
       <Header title="Pedidos e carinhos" />
       <div className="flex flex-col gap-5 px-6">
         <Section tone="sky" title={`Pedir pra ${who}`}>
-          <div className="grid grid-cols-2 gap-2">
-            {quickRequests(me.role).map((q) => (
-              <button key={q.id} className="inner tap-pop min-h-[68px] rounded-[20px] bg-[var(--chip)] px-4 text-left font-bold" onClick={() => ask(q.id)} data-testid={`ask-${q.id}`}>{q.label}</button>
-            ))}
-          </div>
-          {!showCustom ? (
-            <button className="mt-3 text-sm underline" onClick={() => setShowCustom(true)}>outro pedido</button>
-          ) : (
-            <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (custom.trim()) ask("custom", custom.trim()); }}>
-              <input className="input" maxLength={280} value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="Escreva o pedido" aria-label="Pedido personalizado" />
-              <button className="btn">Pedir</button>
-            </form>
-          )}
+          <RequestPanel onSent={(m) => { toast.show(m); load(); }} />
         </Section>
 
-        <Section tone="peach" title="Carinho de 1 toque">
-          <div className="flex flex-wrap gap-2">
-            {TOUCHES.map((t) => <button key={t.id} className="chip tap-pop" onClick={() => touch(t.id)}>{t.label}</button>)}
-          </div>
+        <Section tone="peach" title="Mandar um recado">
+          <TouchPanel onSent={toast.show} />
         </Section>
 
         <Section title="Abertos">
@@ -93,6 +71,7 @@ export default function Pedidos() {
                     <br /><span className="text-xs text-[var(--muted)]">{mine ? `de ${who}` : `você pediu pra ${who}`}</span>
                   </span>
                   {mine && <button className="btn min-h-[44px] px-4" onClick={() => done(r)} data-testid="request-done"><IconCheck size={20} /> feito</button>}
+                  {!mine && <button className="text-sm text-[var(--muted)] underline" onClick={() => cancel(r)} data-testid="request-cancel">cancelar</button>}
                 </li>
               );
             })}

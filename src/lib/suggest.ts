@@ -48,9 +48,9 @@ export type MotorInput = {
 };
 
 const SLOT_CATEGORIES: Record<SuggestionCard["slot"], string[]> = {
-  casa: ["comida", "doce", "filme"],
+  casa: ["comida", "doce", "filme", "serie", "musica", "atividade"],
   gesto: ["gesto", "presente", "linguagem_amor", "doce"],
-  fora: ["restaurante", "lugar"],
+  fora: ["restaurante", "lugar", "atividade"],
 };
 
 const PHASE_TAGS: Partial<Record<Phase, string[]>> = {
@@ -122,7 +122,7 @@ export function suggest(input: MotorInput): SuggestionCard[] {
   const hard = sTags.includes("dia_dificil") || sTags.includes("energia_baixa");
 
   const pool = input.items
-    .filter((i) => i.category !== "irrita")
+    .filter((i) => i.category !== "irrita" && i.category !== "outro")
     .filter((i) => i.cost_level <= cap)
     .filter((i) => i.preferred_by === "both" || i.preferred_by === input.partnerRole)
     .map((i) => ({ i, s: scoreItem(i, input, sTags) }))

@@ -7,7 +7,8 @@ import { todayIn } from "@/lib/dates";
 import { addDays } from "@/lib/cycle";
 import { MOOD_LABEL, SYMPTOMS, WANTS } from "@/lib/content";
 import { Face } from "@/components/Face";
-import { Chips, toggle } from "@/components/ui";
+import { AddableChips } from "@/components/AddableChips";
+import { usePresets } from "@/lib/presets";
 import type { DailyLog } from "@/lib/data";
 
 export default function Checkin() {
@@ -24,6 +25,7 @@ export default function Checkin() {
   const [showNote, setShowNote] = useState(false);
   const [yesterday, setYesterday] = useState<DailyLog | null>(null);
   const [busy, setBusy] = useState(false);
+  const { presets, add } = usePresets(me?.user_id);
 
   useEffect(() => {
     if (!me) return;
@@ -113,7 +115,7 @@ export default function Checkin() {
       </section>
       <section>
         <p className="label mb-2">Hoje eu quero</p>
-        <Chips options={WANTS} value={wants} onToggle={(id) => setWants((w) => toggle(w, id))} />
+        <AddableChips base={WANTS} extra={presets.filter((p) => p.kind === "want").map((p) => p.label)} value={wants} onChange={setWants} onAdd={(l) => add("want", l)} addLabel="outra vontade" />
       </section>
       {me.role === "her" && (
         <section>
@@ -122,7 +124,7 @@ export default function Checkin() {
       )}
       <section>
         <p className="label mb-2">Sintomas (opcional)</p>
-        <Chips options={SYMPTOMS} value={symptoms} onToggle={(id) => setSymptoms((s) => toggle(s, id))} />
+        <AddableChips base={SYMPTOMS} extra={presets.filter((p) => p.kind === "symptom").map((p) => p.label)} value={symptoms} onChange={setSymptoms} onAdd={(l) => add("symptom", l)} addLabel="outro sintoma" />
       </section>
       <section>
         {!showNote ? (

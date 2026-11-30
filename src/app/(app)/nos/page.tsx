@@ -6,9 +6,9 @@ import { useApp } from "@/lib/app-context";
 import { todayIn, weekStart, nowParts, fmtDay } from "@/lib/dates";
 import { addDays, predict, PHASES, type Prediction } from "@/lib/cycle";
 import { myLog, partnerLog, myCycles, partnerCycles, moodValue, type DailyLog, type PartnerDaily } from "@/lib/data";
-import { MOOD_LABEL, MOOD_SIMPLE_LABEL, REACTIONS, TOUCHES, touchLabel, requestLabel, PARTNER_TIP } from "@/lib/content";
+import { MOOD_LABEL, MOOD_SIMPLE_LABEL, REACTIONS, touchLabel, requestLabel, PARTNER_TIP } from "@/lib/content";
+import { TouchPanel } from "@/components/TouchPanel";
 import { suggest, type SuggestionCard } from "@/lib/suggest";
-import { sendTouch } from "@/lib/support";
 import { Face, EmptyFace } from "@/components/Face";
 import { Cats, catMoodFor } from "@/components/Cats";
 import { IconPause, IconPlay, IconVault, IconSpark, IconCheck, IconPaw } from "@/components/Icons";
@@ -19,7 +19,7 @@ import { DayGuideCard } from "@/components/DayGuideView";
 import { dayInfo, type DayInfo } from "@/lib/cycle-guide";
 
 type Req = { id: string; from_user: string; to_user: string; type: string; custom_text: string | null; status: string; created_at: string };
-type Touch = { id: string; from_user: string; to_user: string; kind: string; created_at: string; seen_at: string | null };
+type Touch = { id: string; from_user: string; to_user: string; kind: string; custom_text: string | null; created_at: string; seen_at: string | null };
 type Care = { id: string; by_user: string; for_user: string; description: string; reaction: string | null; date: string };
 type Task = { id: string; task: string; is_pet_task: boolean; can_take_over: boolean; last_done_at: string | null };
 
@@ -49,7 +49,7 @@ export default function Nos() {
       db.from("touches").select("*").eq("to_user", me.user_id).order("created_at", { ascending: false }).limit(1),
       db.from("requests").select("*").eq("status", "open").order("created_at", { ascending: false }),
       db.from("care_actions").select("*").eq("for_user", me.user_id).is("reaction", null).order("created_at", { ascending: false }).limit(3),
-      db.from("household").select("id, task, is_pet_task, can_take_over, last_done_at").order("created_at"),
+      db.from("household").select("id, task, is_pet_task, can_take_over, last_done_at").order("created_at").order("task"),
       db.from("outing_matches").select("id, title").eq("week", weekStart(today)),
     ]);
     setMine(m);
@@ -132,11 +132,6 @@ export default function Nos() {
     await refresh();
     toast.show(share?.paused_at ? "Compartilhamento retomado" : "Compartilhamento pausado");
   }
-  async function touch(kind: string) {
-    if (!partner) { toast.show("Seu amor ainda não entrou no Elo"); return; }
-    await sendTouch(me!.couple_id, me!.user_id, partner.user_id, kind);
-    toast.show("Carinho enviado");
-  }
   async function done(r: Req) {
     await sb().from("requests").update({ status: "done", done_at: new Date().toISOString() }).eq("id", r.id);
     api("/api/notify", { kind: "request_done", id: r.id }).catch(() => {});
@@ -216,7 +211,7 @@ export default function Nos() {
         <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center" aria-live="assertive" data-testid="incoming-touch">
           <div className="heart-burst rounded-[32px] bg-[var(--accent)] px-8 py-6 text-center text-[var(--accent-ink)] shadow-2xl">
             <svg width="56" height="56" viewBox="0 0 24 24" className="mx-auto" fill="currentColor" aria-hidden><path d="M12 21s-7.5-4.6-9.5-9.3C1 7.9 3.4 4.5 7 4.5c2 0 3.4 1 5 3 1.6-2 3-3 5-3 3.6 0 6 3.4 4.5 7.2C19.5 16.4 12 21 12 21z" /></svg>
-            <p className="mt-2 text-xl font-extrabold">{touchLabel(incoming.kind)}</p>
+            <p className="mt-2 text-xl font-extrabold">{touchLabel(incoming.kind, incoming.custom_text)}</p>
           </div>
         </div>
       )}
@@ -226,13 +221,9 @@ export default function Nos() {
       <Cats mood={catMoodFor(myMood, theirMood)} names={[pets[0]?.name, pets[1]?.name]} />
 
       {/* carinhos */}
-      <Section title="Mandar um carinho" tone="peach">
-        <div className="flex flex-wrap gap-2">
-          {TOUCHES.map((t) => (
-            <button key={t.id} className="chip tap-pop" onClick={() => touch(t.id)} data-testid={`touch-${t.id}`}>{t.label}</button>
-          ))}
-        </div>
-        {lastTouch && <p className="mt-3 text-sm text-[var(--muted)]" data-testid="last-touch">Último carinho recebido: <b>{touchLabel(lastTouch.kind)}</b> · {new Date(lastTouch.created_at).toLocaleString("pt-BR", { weekday: "short", hour: "2-digit", minute: "2-digit" })}</p>}
+      <Section title="Mandar um recado" tone="peach">
+          <TouchPanel phase={herPred?.phase ?? null} partnerMood={theirs ? { mood: theirs.mood, moodSimple: theirs.mood_simple, wants: theirs.wants, selfEsteemLow: theirs.self_esteem_low } : null} onSent={toast.show} />
+        {lastTouch && <p className="mt-3 text-sm text-[var(--muted)]" data-testid="last-touch">Último carinho recebido: <b>{touchLabel(lastTouch.kind, lastTouch.custom_text)}</b> · {new Date(lastTouch.created_at).toLocaleString("pt-BR", { weekday: "short", hour: "2-digit", minute: "2-digit" })}</p>}
       </Section>
 
       {/* pedidos abertos */}
