@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/lib/app-context";
+import { Splash } from "@/components/Splash";
 
 export default function Home() {
   const router = useRouter();
@@ -10,5 +11,5 @@ export default function Home() {
     if (!ready) return;
     router.replace(!session ? "/entrar" : me?.onboarded_at ? "/nos" : "/onboarding");
   }, [ready, session, me, router]);
-  return <main className="grid min-h-dvh place-items-center text-[var(--muted)]">Elo</main>;
+  return <Splash />;
 }

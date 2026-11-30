@@ -40,6 +40,9 @@ export function SwipeDeck({ cards, onSwipe }: { cards: DeckCard[]; onSwipe: (car
                 transition: drag.active ? "none" : "transform .26s cubic-bezier(.2,.8,.3,1)",
                 background: c.bg,
                 zIndex: 3,
+                touchAction: "none",
+                WebkitUserSelect: "none",
+                WebkitTouchCallout: "none",
               }
             : { transform: `translateY(${depth * 12}px) scale(${1 - depth * 0.05})`, transition: "transform .26s", background: c.bg, zIndex: 3 - depth };
           return (
@@ -48,7 +51,7 @@ export function SwipeDeck({ cards, onSwipe }: { cards: DeckCard[]; onSwipe: (car
               data-testid={isTop ? "deck-top" : undefined}
               className="absolute inset-0 flex flex-col justify-end overflow-hidden rounded-[32px] p-7 shadow-[0_12px_32px_rgba(16,60,52,.14)]"
               style={style}
-              onPointerDown={isTop ? (e) => { start.current = { x: e.clientX, y: e.clientY }; (e.target as HTMLElement).setPointerCapture?.(e.pointerId); setDrag({ x: 0, y: 0, active: true }); } : undefined}
+              onPointerDown={isTop ? (e) => { start.current = { x: e.clientX, y: e.clientY }; try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch {} setDrag({ x: 0, y: 0, active: true }); } : undefined}
               onPointerMove={isTop ? (e) => { if (!start.current) return; setDrag({ x: e.clientX - start.current.x, y: (e.clientY - start.current.y) * 0.3, active: true }); } : undefined}
               onPointerUp={isTop ? () => { start.current = null; if (Math.abs(drag.x) > 100) fly(drag.x > 0 ? "right" : "left"); else setDrag({ x: 0, y: 0, active: false }); } : undefined}
               onPointerCancel={isTop ? () => { start.current = null; setDrag({ x: 0, y: 0, active: false }); } : undefined}

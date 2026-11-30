@@ -8,6 +8,7 @@ import { Header, Toast } from "@/components/ui";
 import { useToast } from "@/components/useToast";
 import { celebrate } from "@/lib/celebrate";
 import { Sheet } from "@/components/Sheet";
+import { Portal } from "@/components/Portal";
 import { SwipeDeck, type DeckCard } from "@/components/SwipeDeck";
 import { CATEGORY_ICON, IconCards, IconHeart, IconPlus } from "@/components/Icons";
 import { CATEGORY_TONE, tone } from "@/components/tones";
@@ -116,7 +117,7 @@ export default function Roles() {
       </div>
 
       {match && (
-        <div className="fixed inset-0 z-[70] grid place-items-center bg-black/40 p-8" onClick={() => setMatch(null)} role="dialog" aria-label="Deu match">
+        <Portal><div className="fixed inset-0 z-[70] grid place-items-center bg-black/40 p-8" onClick={() => setMatch(null)} role="dialog" aria-label="Deu match">
           <div className="match-pop relative w-full max-w-sm overflow-hidden rounded-[36px] bg-[var(--accent)] p-8 text-center text-[var(--accent-ink)] shadow-2xl">
             {[...Array(6)].map((_, i) => (
               <span key={i} className="fly-heart absolute text-[var(--card)]" style={{ left: `${12 + i * 14}%`, bottom: 24, animationDelay: `${i * 0.12}s`, animationIterationCount: "infinite" }}><IconHeart size={22} /></span>
@@ -125,7 +126,7 @@ export default function Roles() {
             <p className="mt-3 text-xl font-bold">{match.title}</p>
             <button className="btn btn-white mt-6 w-full" onClick={() => setMatch(null)}>Bora!</button>
           </div>
-        </div>
+        </div></Portal>
       )}
 
       <Sheet open={suggesting} onClose={() => setSuggesting(false)} title="Sugerir um rolê">

@@ -46,3 +46,4 @@ export const CATEGORY_ICON: Record<string, (p: P) => React.ReactElement> = {
   comida: IconFood, doce: IconSweet, restaurante: IconPlate, serie: IconTv, filme: IconFilm, musica: IconMusic,
   lugar: IconPin, atividade: IconBolt, presente: IconGift, gesto: IconHand, linguagem_amor: IconHeart, irrita: IconFrown, outro: IconDots,
 };
+export const IconMail = (p: P) => (<S {...p}><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" /><path d="M4 7l8 6 8-6" /></S>);

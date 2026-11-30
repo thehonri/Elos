@@ -8,6 +8,7 @@ import { myCycles, myLogs, partnerCycles, partnerLogs, moodValue } from "@/lib/d
 import { Face } from "@/components/Face";
 import { Header, Section, Toast } from "@/components/ui";
 import { Sheet } from "@/components/Sheet";
+import { Forecast } from "@/components/Forecast";
 import Link from "next/link";
 import { dayInfo, guideFor } from "@/lib/cycle-guide";
 import { useToast } from "@/components/useToast";
@@ -162,19 +163,7 @@ export default function Calendario() {
           </Section>
         )}
 
-        {!isHer && pred && contraception && (
-          <Section title="Radar de 7 dias">
-            <ul className="flex flex-col gap-2">
-              {radar(pred, contraception, today).map((r) => (
-                <li key={r.date} className="flex items-start justify-between gap-2 inner rounded-2xl bg-[var(--chip)] p-3 text-sm">
-                  <span className="font-bold">{fmtDay(r.date, { weekday: "short", day: "numeric" })}</span>
-                  <span className="flex-1 text-right">{PHASES[r.phase].label}{r.note ? ` · ${r.note}` : ""}<br /><span className="text-[var(--muted)]">{PHASES[r.phase].tips[0]}</span></span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-2 text-xs text-[var(--muted)]">Tendências gerais. O check-in dela hoje sempre vale mais.</p>
-          </Section>
-        )}
+        {!isHer && pred && contraception && <Forecast days={radar(pred, contraception, today)} name={partner?.name?.split(" ")[0] || "ela"} />}
 
         <Section title={new Date(first + "T12:00:00Z").toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" })}
           action={<div className="flex gap-1"><button className="chip min-h-[36px]" onClick={() => shiftMonth(-1)} aria-label="Mês anterior">‹</button><button className="chip min-h-[36px]" onClick={() => shiftMonth(1)} aria-label="Próximo mês">›</button></div>}>

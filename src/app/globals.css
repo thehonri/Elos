@@ -152,9 +152,9 @@ textarea.input { padding: .8rem 1.1rem; min-height: 100px; }
 
 /* rostos */
 .face-5 { animation: faceBounce 1.6s ease-in-out infinite; }
-@keyframes faceBounce { 0%,100% { transform: translateY(0) scale(1,1) } 30% { transform: translateY(-4px) scale(.98,1.03) } 55% { transform: translateY(0) scale(1.04,.96) } 70% { transform: translateY(0) scale(1,1) } }
+@keyframes faceBounce { 0%,100% { transform: translateY(0) scale(1,1) } 30% { transform: translateY(-7px) scale(.97,1.04) } 55% { transform: translateY(0) scale(1.06,.94) } 70% { transform: translateY(0) scale(1,1) } }
 .face-4 { animation: faceSway 3.2s ease-in-out infinite; }
-@keyframes faceSway { 0%,100% { transform: rotate(-4deg) } 50% { transform: rotate(4deg) } }
+@keyframes faceSway { 0%,100% { transform: rotate(-7deg) } 50% { transform: rotate(7deg) } }
 .face-3 { animation: faceBreathe 4s ease-in-out infinite; }
 @keyframes faceBreathe { 0%,100% { transform: scale(1) } 50% { transform: scale(1.03) } }
 .face-2 { animation: faceDroop 4.5s ease-in-out infinite; }
@@ -217,7 +217,74 @@ textarea.input { padding: .8rem 1.1rem; min-height: 100px; }
 @keyframes heartFly { 0% { transform: translate(-50%,-50%) scale(.3); opacity: 1 } 100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1) rotate(var(--rot)); opacity: 0 } }
 
 /* telas e barra */
-.page-in { animation: pageIn .26s ease-out both; }
-@keyframes pageIn { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+.page-in { animation: pageIn .22s ease-out; }
+@keyframes pageIn { from { opacity: 0 } to { opacity: 1 } }
 .nav-pop { animation: navPop .4s cubic-bezier(.2,1.6,.4,1); }
 @keyframes navPop { 0% { transform: scale(1) } 40% { transform: scale(1.25) translateY(-2px) } 100% { transform: scale(1) } }
+
+/* barra inferior suspensa */
+.nav-float {
+  bottom: calc(env(safe-area-inset-bottom) + 10px);
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 10px 30px rgba(16, 60, 52, .14), 0 1px 0 rgba(255,255,255,.4) inset;
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+}
+
+/* abertura */
+.splash-logo {
+  width: 168px; height: 80px;
+  -webkit-mask: url(/brand/logo.png) center / contain no-repeat; mask: url(/brand/logo.png) center / contain no-repeat;
+  background: linear-gradient(100deg, var(--accent) 0%, var(--accent) 40%, color-mix(in srgb, var(--accent) 25%, transparent) 55%, color-mix(in srgb, var(--accent) 25%, transparent) 100%);
+  background-size: 260% 100%;
+  animation: logoFill 1.6s cubic-bezier(.6,.1,.3,1) infinite, logoBeat 1.6s ease-in-out infinite;
+}
+@keyframes logoFill { 0% { background-position: 100% 0 } 70%,100% { background-position: 0 0 } }
+@keyframes logoBeat { 0%,100% { transform: scale(1) } 75% { transform: scale(1.06) } 85% { transform: scale(.98) } }
+.splash-dot { width: 7px; height: 7px; border-radius: 99px; background: var(--accent); opacity: .3; animation: dot 1s ease-in-out infinite; }
+@keyframes dot { 0%,100% { opacity: .25; transform: translateY(0) } 40% { opacity: 1; transform: translateY(-4px) } }
+@media (prefers-reduced-motion: reduce) { .splash-logo { background: var(--accent); } }
+
+.face-sparkle { animation: sparkle 1.6s ease-in-out infinite; }
+@keyframes sparkle { 0%,100% { transform: scale(.3) rotate(0); opacity: 0 } 50% { transform: scale(1.1) rotate(45deg); opacity: 1 } }
+.face-peek { animation: peek 4s ease-in-out infinite; }
+@keyframes peek { 0%,30%,100% { transform: translateX(0) } 40%,55% { transform: translateX(-2.5px) } 65%,80% { transform: translateX(2.5px) } }
+.face-sweat { animation: sweat 3s ease-in infinite; }
+@keyframes sweat { 0%,40% { transform: translateY(0); opacity: 0 } 50% { opacity: 1 } 100% { transform: translateY(8px); opacity: 0 } }
+.face-cloud { animation: cloud 3.5s ease-in-out infinite; }
+@keyframes cloud { 0%,100% { transform: translateX(-2px) } 50% { transform: translateX(2px) } }
+.face-rain { animation: rain .9s linear infinite; }
+@keyframes rain { 0% { transform: translateY(-2px); opacity: 0 } 30% { opacity: 1 } 100% { transform: translateY(8px); opacity: 0 } }
+.wx-spin { animation: wxSpin 14s linear infinite; }
+@keyframes wxSpin { to { transform: rotate(360deg) } }
+.wx-drift { animation: wxDrift 4s ease-in-out infinite; }
+@keyframes wxDrift { 0%,100% { transform: translateX(-1.5px) } 50% { transform: translateX(1.5px) } }
+
+/* pombo e cartas */
+.wing-flap { animation: wingFlap .28s ease-in-out infinite alternate; }
+.wing-flap-slow { animation: wingFlap .5s ease-in-out infinite alternate; }
+@keyframes wingFlap { from { transform: rotate(-30deg) } to { transform: rotate(38deg) scaleY(.7) } }
+.pigeon-hover { animation: pigeonHover 2.4s ease-in-out infinite; }
+@keyframes pigeonHover { 0%,100% { transform: translate(0,0) rotate(-3deg) } 25% { transform: translate(-10px,-6px) rotate(2deg) } 50% { transform: translate(0,-10px) rotate(-1deg) } 75% { transform: translate(10px,-4px) rotate(3deg) } }
+.pigeon-away { animation: pigeonAway 1.3s cubic-bezier(.5,0,.8,.4) forwards; }
+@keyframes pigeonAway { to { transform: translate(120vw, -60vh) scale(.5) rotate(-12deg); opacity: .9 } }
+.pigeon-in { animation: pigeonIn 1.1s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes pigeonIn { from { transform: translate(-70vw, -30vh) scale(.6) } to { transform: none } }
+.env-in { animation: envIn .55s cubic-bezier(.2,1.4,.4,1) both; }
+@keyframes envIn { from { transform: scale(.2) rotate(-20deg); opacity: 0 } to { transform: none; opacity: 1 } }
+.paper-fold { animation: paperFold .6s ease-in forwards; }
+@keyframes paperFold { 0% { transform: none; opacity: 1 } 60% { transform: scale(.55) rotateX(60deg); opacity: 1 } 100% { transform: scale(.2) translateY(60px); opacity: 0 } }
+.flap-open { animation: flapOpen .5s ease-out .2s both; transform-origin: 50% 0; }
+@keyframes flapOpen { from { transform: rotateX(0) } to { transform: rotateX(180deg) } }
+.letter-up { animation: letterUp .6s cubic-bezier(.2,.9,.3,1.1) .55s both; }
+@keyframes letterUp { from { transform: translateY(70px); opacity: 0 } to { transform: none; opacity: 1 } }
+.paper {
+  background-color: #fffaf0;
+  background-image: repeating-linear-gradient(transparent 0 31px, rgba(64,140,160,.16) 31px 32px);
+  color: #3a2f2a;
+  box-shadow: 0 14px 34px rgba(16,60,52,.18);
+}
+.font-hand { font-family: var(--font-hand), ui-rounded, cursive; }
+.cat-eat { animation: catEat 1.1s ease-in-out infinite; }
+@keyframes catEat { 0%,100% { transform: rotate(0) } 50% { transform: rotate(6deg) translateY(2px) } }

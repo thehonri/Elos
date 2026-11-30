@@ -4,7 +4,7 @@ import { sb, api } from "@/lib/supabase";
 import { useApp } from "@/lib/app-context";
 import { requestLabel, REACTIONS } from "@/lib/content";
 import { RequestPanel } from "@/components/RequestPanel";
-import { TouchPanel } from "@/components/TouchPanel";
+import { LetterComposer } from "@/components/Letters";
 import { Header, Toast } from "@/components/ui";
 import { useToast } from "@/components/useToast";
 import { celebrate } from "@/lib/celebrate";
@@ -81,11 +81,11 @@ export default function Pedidos() {
         )}
 
         <div className="grid grid-cols-2 gap-1 rounded-full bg-[var(--chip)] p-1" role="tablist">
-          {([["pedir", `Pedir pra ${who}`], ["recado", "Mandar recado"]] as const).map(([id, l]) => (
+          {([["pedir", `Pedir pra ${who}`], ["recado", "Escrever carta"]] as const).map(([id, l]) => (
             <button key={id} role="tab" aria-selected={mode === id} className={`min-h-[46px] truncate rounded-full px-2 text-sm font-bold ${mode === id ? "bg-[var(--card)] shadow" : ""}`} onClick={() => setMode(id)}>{l}</button>
           ))}
         </div>
-        {mode === "pedir" ? <RequestPanel onSent={(m) => { toast.show(m); load(); }} /> : <TouchPanel onSent={toast.show} />}
+        {mode === "pedir" ? <RequestPanel onSent={(m) => { toast.show(m); load(); }} /> : <LetterComposer onDone={toast.show} />}
       </div>
 
       <Sheet open={history} onClose={() => setHistory(false)} title="Feitos">

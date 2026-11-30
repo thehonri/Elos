@@ -8,6 +8,7 @@ import { IconPlus } from "@/components/Icons";
 import { useToast } from "@/components/useToast";
 import { VaultCard, type VaultItem } from "@/components/VaultCard";
 import { Sheet } from "@/components/Sheet";
+import { Portal } from "@/components/Portal";
 
 const KINDS = [
   { id: "phrase", label: "Uma frase" },
@@ -107,9 +108,9 @@ export default function Cofre() {
         )}
       </div>
 
-      <button onClick={() => setKind("phrase")} className="fixed bottom-28 right-6 z-40 grid h-16 w-16 place-items-center rounded-full bg-[var(--accent)] text-[var(--accent-ink)] shadow-[0_10px_24px_rgba(64,209,178,.45)] active:scale-90" aria-label="Guardar no Cofre" data-testid="vault-add">
+      <Portal><button onClick={() => setKind("phrase")} style={{ bottom: "calc(env(safe-area-inset-bottom) + 96px)" }} className="fixed right-6 z-40 grid h-16 w-16 place-items-center rounded-full bg-[var(--accent)] text-[var(--accent-ink)] shadow-[0_10px_24px_rgba(64,209,178,.45)] active:scale-90" aria-label="Guardar no Cofre" data-testid="vault-add">
         <IconPlus size={30} />
-      </button>
+      </button></Portal>
 
       <Sheet open={!!kind} onClose={() => { setKind(null); setText(""); setFile(null); }} title="Guardar no Cofre">
         <form onSubmit={save} className="flex flex-col gap-3">

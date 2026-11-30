@@ -12,14 +12,14 @@ import { dayInfo, guideFor, type DayInfo } from "@/lib/cycle-guide";
 import { HEALTH } from "@/lib/pets";
 import { Face, EmptyFace } from "@/components/Face";
 import { Cats, catMoodFor } from "@/components/Cats";
-import { IconPause, IconPlay, IconVault, IconCards, IconChat, IconGift, IconCheck, IconPaw, IconBook2, IconChart, IconSun, IconHeart, IconSpark } from "@/components/Icons";
+import { IconPause, IconPlay, IconVault, IconCards, IconGift, IconMail, IconCheck, IconPaw, IconBook2, IconChart, IconSun, IconHeart, IconSpark } from "@/components/Icons";
 import { Logo, Toast } from "@/components/ui";
 import { useToast } from "@/components/useToast";
 import { celebrate } from "@/lib/celebrate";
 import { Sheet } from "@/components/Sheet";
 import { Carousel, NowCard } from "@/components/Carousel";
 import { DailyQuestion } from "@/components/DailyQuestion";
-import { TouchPanel } from "@/components/TouchPanel";
+import { LetterComposer, LetterView, PigeonOnTheWay, PigeonWaiting, type Letter } from "@/components/Letters";
 import { RequestPanel } from "@/components/RequestPanel";
 
 type Req = { id: string; from_user: string; to_user: string; type: string; custom_text: string | null; status: string; created_at: string };
@@ -35,7 +35,10 @@ export default function Nos() {
   const [herPred, setHerPred] = useState<Prediction | null>(null);
   const [myDay, setMyDay] = useState<DayInfo | null>(null);
   const [lastTouch, setLastTouch] = useState<Touch | null>(null);
-  const [incoming, setIncoming] = useState<Touch | null>(null);
+  const [unread, setUnread] = useState<Letter[]>([]);
+  const [sentPending, setSentPending] = useState<Letter | null>(null);
+  const [waitingLetter, setWaitingLetter] = useState(false);
+  const [openLetter, setOpenLetter] = useState<Letter | null>(null);
   const [openReqs, setOpenReqs] = useState<Req[]>([]);
   const [cards, setCards] = useState<SuggestionCard[]>([]);
   const [pendingReact, setPendingReact] = useState<Care[]>([]);
@@ -44,6 +47,7 @@ export default function Nos() {
   const [deckLeft, setDeckLeft] = useState(0);
   const [sheet, setSheet] = useState<null | "touch" | "request">(null);
   const toast = useToast();
+  const showToast = toast.show;
 
   const load = useCallback(async () => {
     if (!me) return;
@@ -66,7 +70,15 @@ export default function Nos() {
     setMine(m);
     setTheirs(t);
     const lt = (touches.data?.[0] as Touch) ?? null;
-    setLastTouch(lt && Date.now() - new Date(lt.created_at).getTime() < 36 * 3600 * 1000 ? lt : null);
+    setLastTouch(lt && lt.seen_at && Date.now() - new Date(lt.created_at).getTime() < 36 * 3600 * 1000 ? lt : null);
+    const [{ data: un }, { data: sent }] = await Promise.all([
+      db.from("touches").select("*").eq("to_user", me.user_id).is("seen_at", null).order("created_at"),
+      db.from("touches").select("*").eq("from_user", me.user_id).order("created_at", { ascending: false }).limit(1),
+    ]);
+    setUnread((un as Letter[]) ?? []);
+    const last = (sent?.[0] as Letter) ?? null;
+    setSentPending(last && !last.seen_at ? last : null);
+    setWaitingLetter(!!partner && (!last || Date.now() - new Date(last.created_at).getTime() > 36 * 3600 * 1000));
     setOpenReqs((reqs.data as Req[]) ?? []);
     setPendingReact((care.data as Care[]) ?? []);
     setPetTasks(((tasks.data as Task[]) ?? []).filter((x) => x.is_pet_task));
@@ -127,15 +139,29 @@ export default function Nos() {
     const ch = sb()
       .channel("nos-" + me.user_id)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "touches", filter: `to_user=eq.${me.user_id}` }, (payload) => {
-        const t = payload.new as Touch;
-        setIncoming(t);
-        setLastTouch(t);
-        setTimeout(() => setIncoming(null), 2600);
+        setUnread((u) => [...u, payload.new as Letter]);
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "touches", filter: `from_user=eq.${me.user_id}` }, (payload) => {
+        const t = payload.new as Letter;
+        if (t.seen_at) {
+          setSentPending((p) => {
+            if (p && p.id === t.id) { celebrate(null, 14); showToast(`${partner?.name?.split(" ")[0] || "Seu amor"} abriu sua carta`); return null; }
+            return p;
+          });
+        }
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "requests" }, () => load())
       .subscribe();
     return () => { sb().removeChannel(ch); };
-  }, [me, load]);
+  }, [me, load, partner, showToast]);
+
+  async function openNextLetter() {
+    const l = unread[0];
+    if (!l) return;
+    setOpenLetter(l);
+    setUnread((u) => u.slice(1));
+    await sb().from("touches").update({ seen_at: new Date().toISOString() }).eq("id", l.id);
+  }
 
   if (!me) return null;
 
@@ -194,6 +220,11 @@ export default function Nos() {
   const partnerPhase = me.role === "him" && herPred ? PHASES[herPred.phase].label : null;
 
   const now: React.ReactNode[] = [
+    waitingLetter && partner && (
+      <NowCard key="waiting" bg="var(--peach)" icon={<IconMail size={18} />} kicker="pombo-correio" title={`${who} está esperando uma carta sua`} testid="waiting-letter">
+        <button className="btn w-full" onClick={() => setSheet("touch")}>Escrever carta</button>
+      </NowCard>
+    ),
     ...toMe.map((r) => (
       <NowCard key={"r" + r.id} bg="var(--sky)" icon={<IconGift size={18} />} kicker={r.type === "espaco" ? "aviso" : `pedido de ${who}`} title={r.type === "espaco" ? `Hoje ${ela} pediu espaço` : requestLabel(r.type, partner?.role ?? "her", r.custom_text)} testid="open-request">
         <button className="btn w-full" onClick={(e) => { celebrate(e); done(r); }} data-testid="request-done"><IconCheck size={20} /> {r.type === "espaco" ? "Entendido" : "Feito"}</button>
@@ -207,8 +238,8 @@ export default function Nos() {
       </NowCard>
     )),
     recentTouch && (
-      <NowCard key="touch" bg="var(--blush)" icon={<IconChat size={18} />} kicker={`recado de ${who}`} title={touchLabel(recentTouch.kind, recentTouch.custom_text)} testid="last-touch">
-        <button className="btn w-full" onClick={() => setSheet("touch")}>Responder</button>
+      <NowCard key="touch" bg="var(--blush)" icon={<IconMail size={18} />} kicker={`carta de ${who}`} title={touchLabel(recentTouch.kind, recentTouch.custom_text)} testid="last-touch">
+        <button className="btn w-full" onClick={() => setOpenLetter(recentTouch as Letter)}>Reler</button>
       </NowCard>
     ),
     herDay && (
@@ -261,7 +292,9 @@ export default function Nos() {
       {share?.paused_at && <p className="-mt-3 self-center rounded-full bg-[var(--chip)] px-4 py-1.5 text-xs font-semibold">compartilhamento pausado</p>}
 
       {/* a sala: os dois e os gatos */}
-      <section className="rounded-[32px] px-5 pb-3 pt-6" style={{ background: "linear-gradient(180deg, var(--card) 0%, var(--mint) 100%)", boxShadow: "var(--shadow)" }}>
+      <section className="relative rounded-[32px] px-5 pb-3 pt-6" style={{ background: "linear-gradient(180deg, var(--card) 0%, var(--mint) 100%)", boxShadow: "var(--shadow)" }}>
+        {unread.length > 0 && <PigeonWaiting key={unread[0].id} count={unread.length} onOpen={openNextLetter} />}
+        {sentPending && unread.length === 0 && <PigeonOnTheWay name={who} />}
         <div className="grid grid-cols-2 text-center">
           <Link href="/checkin" className="relative flex flex-col items-center gap-1.5" data-testid="my-face" aria-label="Fazer check-in">
             {myMood ? <Face mood={myMood} size={92} /> : <EmptyFace size={92} />}
@@ -286,7 +319,7 @@ export default function Nos() {
 
       {/* atalhos */}
       <nav className="grid grid-cols-4" aria-label="Atalhos">
-        <button className="round-btn" onClick={() => setSheet("touch")} data-testid="dock-touch"><span style={{ background: "var(--peach)" }}><IconChat size={28} /></span><span>Recado</span></button>
+        <button className="round-btn" onClick={() => setSheet("touch")} data-testid="dock-touch"><span style={{ background: "var(--peach)" }}><IconMail size={28} /></span><span>Carta</span></button>
         <button className="round-btn" onClick={() => setSheet("request")} data-testid="dock-request"><span style={{ background: "var(--sky)" }}><IconGift size={28} /></span><span>Pedir</span></button>
         <Link className="round-btn" href="/cofre" data-testid="open-vault"><span style={{ background: "var(--lavender)" }}><IconVault size={28} /></span><span>Cofre</span></Link>
         <Link className="round-btn relative" href="/roles"><span style={{ background: "var(--butter)" }}><IconCards size={28} /></span><span>Rolês</span>{deckLeft > 0 && <b className="absolute right-[14%] top-0 grid h-6 min-w-6 place-items-center rounded-full bg-[var(--accent)] px-1.5 text-xs text-[var(--accent-ink)]">{deckLeft}</b>}</Link>
@@ -318,18 +351,13 @@ export default function Nos() {
         <Link href="/retrospectiva" className="flex items-center gap-1.5"><IconChart size={18} /> Mês</Link>
       </div>
 
-      {incoming && (
-        <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center" aria-live="assertive" data-testid="incoming-touch">
-          <div className="heart-burst rounded-[32px] bg-[var(--accent)] px-8 py-6 text-center text-[var(--accent-ink)] shadow-2xl">
-            <svg width="56" height="56" viewBox="0 0 24 24" className="mx-auto" fill="currentColor" aria-hidden><path d="M12 21s-7.5-4.6-9.5-9.3C1 7.9 3.4 4.5 7 4.5c2 0 3.4 1 5 3 1.6-2 3-3 5-3 3.6 0 6 3.4 4.5 7.2C19.5 16.4 12 21 12 21z" /></svg>
-            <p className="mt-2 text-xl font-extrabold">{touchLabel(incoming.kind, incoming.custom_text)}</p>
-          </div>
-        </div>
+      {openLetter && (
+        <LetterView letter={openLetter} fromName={who} onClose={() => setOpenLetter(null)} onReply={() => { setOpenLetter(null); setSheet("touch"); }} />
       )}
 
-      <Sheet open={sheet === "touch"} onClose={() => setSheet(null)} title={`Recado pra ${who}`}>
-        <div className="max-h-[68dvh] overflow-y-auto pb-1">
-          <TouchPanel phase={herPred?.phase ?? null} partnerMood={theirs ? { mood: theirs.mood, moodSimple: theirs.mood_simple, wants: theirs.wants, selfEsteemLow: theirs.self_esteem_low } : null} onSent={(m) => { toast.show(m); setSheet(null); }} />
+      <Sheet open={sheet === "touch"} onClose={() => setSheet(null)} title={`Carta pra ${who}`}>
+        <div className="max-h-[72dvh] overflow-y-auto pb-1">
+          <LetterComposer phase={herPred?.phase ?? null} partnerMood={theirs ? { mood: theirs.mood, moodSimple: theirs.mood_simple, wants: theirs.wants, selfEsteemLow: theirs.self_esteem_low } : null} onDone={(m) => { toast.show(m); setSheet(null); load(); }} />
         </div>
       </Sheet>
       <Sheet open={sheet === "request"} onClose={() => setSheet(null)} title={`Pedir pra ${who}`}>

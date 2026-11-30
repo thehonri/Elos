@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { IconBack } from "./Icons";
+import { Portal } from "./Portal";
 
 export function Header({ title, back, right }: { title: string; back?: string; right?: React.ReactNode }) {
   return (
@@ -55,9 +56,11 @@ export function Chips<T extends string>({
 export function Toast({ text }: { text: string | null }) {
   if (!text) return null;
   return (
-    <div role="status" className="float-in fixed inset-x-0 bottom-28 z-50 mx-auto w-fit max-w-[90%] rounded-full bg-[var(--ink)] px-6 py-3 text-center text-sm font-semibold text-[var(--bg)] shadow-lg">
+    <Portal>
+    <div role="status" className="float-in fixed inset-x-0 bottom-32 z-50 mx-auto w-fit max-w-[90%] rounded-full bg-[var(--ink)] px-6 py-3 text-center text-sm font-semibold text-[var(--bg)] shadow-lg">
       {text}
     </div>
+    </Portal>
   );
 }
 

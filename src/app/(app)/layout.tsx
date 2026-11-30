@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useApp } from "@/lib/app-context";
 import { IconAsk, IconBook, IconCal, IconGear, IconUs } from "@/components/Icons";
 import { WalkingCats } from "@/components/WalkingCats";
+import { Splash } from "@/components/Splash";
 
 const NAV = [
   { href: "/nos", label: "Nós", Icon: IconUs },
@@ -30,18 +31,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, [ready, session, me, router]);
 
   if (!ready || !session || !me?.onboarded_at) {
-    return <main className="grid min-h-dvh place-items-center text-[var(--muted)]" aria-busy>Elo</main>;
+    return <Splash />;
   }
 
   return (
     <div className="app-shell mx-auto flex max-w-md flex-col">
       <div ref={scroller} className="app-scroll flex-1" data-testid="app-scroll">
-        <div key={path} className={`page-in ${fullscreen ? "" : "pb-16"}`}>{children}</div>
+        <div key={path} className={`page-in ${fullscreen ? "" : "pb-36"}`}>{children}</div>
       </div>
-      {!fullscreen && <div className="relative h-0"><WalkingCats /></div>}
+      {!fullscreen && <div className="pointer-events-none absolute inset-x-0" style={{ bottom: "calc(env(safe-area-inset-bottom) + 82px)" }}><div className="relative h-0"><WalkingCats /></div></div>}
       {!fullscreen && (
-        <nav className="safe-bottom z-40 shrink-0 bg-[var(--card)] shadow-[0_-8px_24px_rgba(16,60,52,.06)]" aria-label="Principal">
-          <ul className="mx-auto flex max-w-md justify-around pt-1.5">
+        <nav className="nav-float absolute inset-x-3 z-40 rounded-[30px] px-1.5 py-1.5" aria-label="Principal">
+          <ul className="flex justify-around">
             {NAV.map(({ href, label, Icon }) => {
               const active = path === href || path.startsWith(href + "/");
               return (
