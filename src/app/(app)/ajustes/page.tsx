@@ -127,12 +127,14 @@ export default function Ajustes() {
           </Section>
         )}
 
+        {me.role === "her" && (
         <Section title="Treino">
           <button className="chip w-full justify-between" aria-pressed={!!me.trains_daily} onClick={toggleTraining} data-testid="trains-daily">
             <span>Treino todo dia</span><span>{me.trains_daily ? "ligado" : "desligado"}</span>
           </button>
-          <p className="mt-2 text-xs text-[var(--muted)]">{me.role === "her" ? "O guia do dia sugere a intensidade conforme a fase e o seu check-in. Nunca sugere pular o treino." : "Usado nas sugestões do dia."}</p>
+          <p className="mt-2 text-xs text-[var(--muted)]">O guia do dia sugere a intensidade conforme a fase e o seu check-in. Nunca sugere pular o treino.</p>
         </Section>
+        )}
 
         <Section title="Notificações">
           <p className="mb-2 text-sm">Neste aparelho: <b>{push === "on" ? "ligadas" : push === "off" ? "desligadas" : "não suportado"}</b></p>
