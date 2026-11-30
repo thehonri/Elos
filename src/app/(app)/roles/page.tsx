@@ -6,6 +6,7 @@ import { todayIn, weekStart } from "@/lib/dates";
 import { makeOutings } from "@/lib/outings";
 import { Header, Toast } from "@/components/ui";
 import { useToast } from "@/components/useToast";
+import { celebrate } from "@/lib/celebrate";
 import { Sheet } from "@/components/Sheet";
 import { SwipeDeck, type DeckCard } from "@/components/SwipeDeck";
 import { CATEGORY_ICON, IconCards, IconHeart, IconPlus } from "@/components/Icons";
@@ -54,6 +55,7 @@ export default function Roles() {
       if (data) {
         const o = (outings ?? []).find((x) => x.id === c.id) ?? null;
         setMatch(o);
+        celebrate(null, 28);
         if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
       }
     }

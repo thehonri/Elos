@@ -15,6 +15,7 @@ import { Cats, catMoodFor } from "@/components/Cats";
 import { IconPause, IconPlay, IconVault, IconCards, IconChat, IconGift, IconCheck, IconPaw, IconBook2, IconChart, IconSun, IconHeart, IconSpark } from "@/components/Icons";
 import { Logo, Toast } from "@/components/ui";
 import { useToast } from "@/components/useToast";
+import { celebrate } from "@/lib/celebrate";
 import { Sheet } from "@/components/Sheet";
 import { Carousel, NowCard } from "@/components/Carousel";
 import { DailyQuestion } from "@/components/DailyQuestion";
@@ -195,13 +196,13 @@ export default function Nos() {
   const now: React.ReactNode[] = [
     ...toMe.map((r) => (
       <NowCard key={"r" + r.id} bg="var(--sky)" icon={<IconGift size={18} />} kicker={r.type === "espaco" ? "aviso" : `pedido de ${who}`} title={r.type === "espaco" ? `Hoje ${ela} pediu espaço` : requestLabel(r.type, partner?.role ?? "her", r.custom_text)} testid="open-request">
-        <button className="btn w-full" onClick={() => done(r)} data-testid="request-done"><IconCheck size={20} /> {r.type === "espaco" ? "Entendido" : "Feito"}</button>
+        <button className="btn w-full" onClick={(e) => { celebrate(e); done(r); }} data-testid="request-done"><IconCheck size={20} /> {r.type === "espaco" ? "Entendido" : "Feito"}</button>
       </NowCard>
     )),
     ...pendingReact.map((c) => (
       <NowCard key={"c" + c.id} bg="var(--peach)" icon={<IconHeart size={18} />} kicker={`${who} fez por você`} title={c.description}>
         <div className="grid grid-cols-3 gap-2">
-          {REACTIONS.map((r) => <button key={r.id} className="min-h-[44px] rounded-2xl bg-[var(--card)] px-2 text-sm font-bold" onClick={() => react(c, r.id)}>{r.label}</button>)}
+          {REACTIONS.map((r) => <button key={r.id} className="min-h-[44px] rounded-2xl bg-[var(--card)] px-2 text-sm font-bold" onClick={(e) => { if (r.id !== "next_time") celebrate(e, 8); react(c, r.id); }}>{r.label}</button>)}
         </div>
       </NowCard>
     )),
@@ -222,12 +223,12 @@ export default function Nos() {
     ...cards.map((c, k) => (
       <NowCard key={"s" + k} bg={["var(--butter)", "var(--mint)", "var(--peach)"][k % 3]} icon={<IconSpark size={18} />} kicker={`ideia pra ${who} · ${c.slot === "casa" ? "em casa" : c.slot === "gesto" ? "gesto" : "fora"}`} title={c.title} testid="suggestion">
         {c.why && <p className="mb-3 line-clamp-1 text-sm opacity-70">{c.why}</p>}
-        <button className="btn w-full" onClick={() => didIt(c)}>Fiz isso</button>
+        <button className="btn w-full" onClick={(e) => { celebrate(e); didIt(c); }}>Fiz isso</button>
       </NowCard>
     )),
     ...petAlerts.map(({ pet, h, date }) => (
       <NowCard key={"p" + pet.id + h.key} bg="var(--blush)" icon={<IconPaw size={18} />} kicker={pet.name} title={`${h.label} ${date < today ? "atrasado" : date === today ? "hoje" : "em " + fmtDay(date)}`}>
-        <button className="btn w-full" onClick={() => petHealthDone(pet.id, h.key, h.every)}>Fiz hoje</button>
+        <button className="btn w-full" onClick={(e) => { celebrate(e, 8); petHealthDone(pet.id, h.key, h.every); }}>Fiz hoje</button>
       </NowCard>
     )),
     <DailyQuestion key="q" />,
@@ -303,7 +304,7 @@ export default function Nos() {
           <h2 className="mb-3 text-xl font-extrabold tracking-tight">Os gatos hoje</h2>
           <div className="no-scrollbar -mx-6 flex gap-2 overflow-x-auto px-6">
             {petTasks.map((t) => (
-              <button key={t.id} onClick={() => petDone(t)} aria-pressed={doneToday(t)}
+              <button key={t.id} onClick={(e) => { if (!doneToday(t)) celebrate(e, 6); petDone(t); }} aria-pressed={doneToday(t)}
                 className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-3 text-sm font-bold transition-colors ${doneToday(t) ? "bg-[var(--accent)] text-[var(--accent-ink)]" : "bg-[var(--card)] shadow-[var(--shadow)]"}`}>
                 {doneToday(t) ? <IconCheck size={18} /> : <IconPaw size={18} />} {t.task}
               </button>

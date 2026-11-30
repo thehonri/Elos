@@ -2,6 +2,7 @@
 import { useState } from "react";
 import type { Option } from "@/lib/smart";
 import { tone } from "./tones";
+import { celebrate } from "@/lib/celebrate";
 import { IconHeart, IconPen } from "./Icons";
 
 /**
@@ -48,7 +49,7 @@ export function OptionPicker({
               type="button"
               disabled={busy}
               data-testid="option"
-              onClick={() => { setSent(o.key); setTimeout(() => setSent(null), 900); onPick(o); }}
+              onClick={(e) => { setSent(o.key); celebrate(e, 8); setTimeout(() => setSent(null), 900); onPick(o); }}
               className="tap-pop relative flex min-h-[84px] items-end overflow-hidden rounded-[22px] p-3.5 text-left text-[15px] font-bold leading-snug"
               style={{ background: tone(i) }}
             >

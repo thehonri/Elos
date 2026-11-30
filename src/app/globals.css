@@ -145,3 +145,79 @@ textarea.input { padding: .8rem 1.1rem; min-height: 100px; }
 .match-pop { animation: matchPop .5s cubic-bezier(.2,1.4,.4,1) both; }
 @keyframes matchPop { from { transform: scale(.6); opacity: 0 } to { transform: none; opacity: 1 } }
 .btn-white { background: var(--card); color: var(--ink); box-shadow: none; }
+
+/* ================= movimento ================= */
+.anim-origin { transform-box: fill-box; transform-origin: center; }
+.anim-bottom { transform-box: fill-box; transform-origin: 50% 100%; }
+
+/* rostos */
+.face-5 { animation: faceBounce 1.6s ease-in-out infinite; }
+@keyframes faceBounce { 0%,100% { transform: translateY(0) scale(1,1) } 30% { transform: translateY(-4px) scale(.98,1.03) } 55% { transform: translateY(0) scale(1.04,.96) } 70% { transform: translateY(0) scale(1,1) } }
+.face-4 { animation: faceSway 3.2s ease-in-out infinite; }
+@keyframes faceSway { 0%,100% { transform: rotate(-4deg) } 50% { transform: rotate(4deg) } }
+.face-3 { animation: faceBreathe 4s ease-in-out infinite; }
+@keyframes faceBreathe { 0%,100% { transform: scale(1) } 50% { transform: scale(1.03) } }
+.face-2 { animation: faceDroop 4.5s ease-in-out infinite; }
+@keyframes faceDroop { 0%,100% { transform: translateY(0) rotate(0) } 50% { transform: translateY(2px) rotate(-3deg) } }
+.face-1 { animation: faceSink 5s ease-in-out infinite; }
+@keyframes faceSink { 0%,100% { transform: translateY(0) } 50% { transform: translateY(2.5px) } }
+.face-blink { animation: faceBlink 4.2s infinite; }
+@keyframes faceBlink { 0%,93%,100% { transform: scaleY(1) } 96% { transform: scaleY(.12) } }
+.face-tear { animation: tear 2.4s ease-in infinite; }
+@keyframes tear { 0%,20% { transform: translateY(-2px); opacity: 0 } 35% { opacity: 1 } 100% { transform: translateY(14px); opacity: 0 } }
+.face-cheek { animation: cheek 2.4s ease-in-out infinite; }
+@keyframes cheek { 0%,100% { opacity: .45 } 50% { opacity: .8 } }
+.face-picked { animation: picked .45s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes picked { 0% { transform: scale(1) } 40% { transform: scale(1.28) rotate(-8deg) } 70% { transform: scale(.94) rotate(4deg) } 100% { transform: scale(1.12) } }
+.empty-face { animation: emptySpin 18s linear infinite; }
+@keyframes emptySpin { to { transform: rotate(360deg) } }
+.plus-pulse { animation: plusPulse 1.8s ease-in-out infinite; }
+@keyframes plusPulse { 0%,100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(64,209,178,.5) } 50% { transform: scale(1.08); box-shadow: 0 0 0 8px rgba(64,209,178,0) } }
+
+/* gatos da sala */
+.cat-breathe { animation: catBreathe 3.4s ease-in-out infinite; }
+@keyframes catBreathe { 0%,100% { transform: scale(1,1) } 50% { transform: scale(1.025,1.04) } }
+.cat-breathe-slow { animation: catBreathe 5s ease-in-out infinite; }
+.cat-headtilt { animation: headTilt 7s ease-in-out infinite; }
+@keyframes headTilt { 0%,60%,100% { transform: rotate(0) } 70%,85% { transform: rotate(-9deg) } }
+.cat-headtilt-b { animation: headTilt 8.5s ease-in-out 2s infinite reverse; }
+.cat-ear { animation: earTwitch 5.5s ease-in-out infinite; }
+@keyframes earTwitch { 0%,88%,100% { transform: rotate(0) } 91% { transform: rotate(-16deg) } 94% { transform: rotate(6deg) } }
+.cat-watch { animation: catWatch 2.6s ease-in-out infinite; }
+@keyframes catWatch { 0%,100% { transform: translateX(-3px) rotate(-4deg) } 50% { transform: translateX(4px) rotate(6deg) } }
+.cat-pounce { animation: pounce 2.6s ease-in-out infinite; }
+@keyframes pounce { 0%,40%,100% { transform: translate(0,0) } 55% { transform: translate(14px,-26px) rotate(6deg) } 70% { transform: translate(26px,0) } 85% { transform: translate(0,0) } }
+.yarn-roll { animation: yarnRoll 2.6s ease-in-out infinite; }
+@keyframes yarnRoll { 0%,60% { transform: translateX(0) rotate(0) } 75% { transform: translateX(16px) rotate(200deg) } 100% { transform: translateX(0) rotate(360deg) } }
+.cat-lean-a { animation: leanA 3.6s ease-in-out infinite; }
+.cat-lean-b { animation: leanB 3.6s ease-in-out infinite; }
+@keyframes leanA { 0%,100% { transform: rotate(0) } 50% { transform: rotate(5deg) } }
+@keyframes leanB { 0%,100% { transform: rotate(0) } 50% { transform: rotate(-5deg) } }
+.purr { animation: purr .18s linear infinite; }
+@keyframes purr { 0%,100% { transform: translateX(0) } 50% { transform: translateX(.6px) } }
+.float-up { animation: floatUp 3s ease-out infinite; }
+@keyframes floatUp { 0% { transform: translateY(6px) scale(.6); opacity: 0 } 20% { opacity: 1 } 100% { transform: translateY(-34px) scale(1.1); opacity: 0 } }
+.cat-hop { animation: catHop .7s cubic-bezier(.3,1.5,.5,1) both; }
+@keyframes catHop { 0% { transform: translateY(0) } 35% { transform: translateY(-22px) scale(1.04,.96) } 70% { transform: translateY(0) scale(1.06,.94) } 100% { transform: none } }
+.bubble-pop { animation: bubblePop 1.4s ease-out both; }
+@keyframes bubblePop { 0% { opacity: 0; transform: translateY(6px) scale(.7) } 15% { opacity: 1; transform: none } 80% { opacity: 1 } 100% { opacity: 0; transform: translateY(-8px) } }
+
+/* gato passeando pelo rodapé */
+.walk-across { animation: walkAcross var(--walk-dur, 11s) linear both; }
+@keyframes walkAcross { from { transform: translateX(var(--walk-from)) } to { transform: translateX(var(--walk-to)) } }
+.walk-paused { animation-play-state: paused; }
+.leg-a { animation: legA .5s ease-in-out infinite; }
+.leg-b { animation: legA .5s ease-in-out .25s infinite; }
+@keyframes legA { 0%,100% { transform: rotate(22deg) } 50% { transform: rotate(-22deg) } }
+.walk-bob { animation: walkBob .5s ease-in-out infinite; }
+@keyframes walkBob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-1.5px) } }
+
+/* coraçõezinhos de comemoração */
+.burst-heart { position: fixed; z-index: 90; pointer-events: none; animation: heartFly 1s cubic-bezier(.15,.7,.3,1) forwards; }
+@keyframes heartFly { 0% { transform: translate(-50%,-50%) scale(.3); opacity: 1 } 100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1) rotate(var(--rot)); opacity: 0 } }
+
+/* telas e barra */
+.page-in { animation: pageIn .26s ease-out both; }
+@keyframes pageIn { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+.nav-pop { animation: navPop .4s cubic-bezier(.2,1.6,.4,1); }
+@keyframes navPop { 0% { transform: scale(1) } 40% { transform: scale(1.25) translateY(-2px) } 100% { transform: scale(1) } }

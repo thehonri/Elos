@@ -11,6 +11,7 @@ import { Header, Section, Toast } from "@/components/ui";
 import { useToast } from "@/components/useToast";
 import { ShareSettingsForm } from "@/components/ShareSettingsForm";
 import { InviteBox } from "@/components/InviteBox";
+import { WALK_KEY, walkingEnabled } from "@/components/WalkingCats";
 
 type Rem = { kind: "checkin" | "reaction"; weekday: number; time: string; enabled: boolean };
 type Tok = { id: string; label: string | null; created_at: string; revoked_at: string | null };
@@ -29,6 +30,8 @@ export default function Ajustes() {
   const [push, setPush] = useState<string>("…");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [perDay, setPerDay] = useState<Record<string, boolean>>({});
+  const [walk, setWalk] = useState(true);
+  useEffect(() => { setWalk(walkingEnabled()); }, []);
   const toast = useToast();
 
   const load = useCallback(async () => {
@@ -143,6 +146,12 @@ export default function Ajustes() {
           <p className="mt-2 text-xs text-[var(--muted)]">O guia do dia sugere a intensidade conforme a fase e o seu check-in. Nunca sugere pular o treino.</p>
         </Section>
         )}
+
+        <Section title="Gatinhos">
+          <button className="chip w-full justify-between" aria-pressed={walk} onClick={() => { const v = !walk; setWalk(v); try { localStorage.setItem(WALK_KEY, v ? "on" : "off"); } catch {} }} data-testid="walk-toggle">
+            <span>Passeando pela tela</span><span>{walk ? "sim" : "não"}</span>
+          </button>
+        </Section>
 
         <Section title="Notificações">
           <p className="mb-2 text-sm">Neste aparelho: <b>{push === "on" ? "ligadas" : push === "off" ? "desligadas" : "não suportado"}</b></p>

@@ -57,3 +57,7 @@ Uma linha por decisão: decisão — motivo.
   - Rolês: baralho estilo Tinder com arrasto, carimbos TOPO/PASSO, tela "Deu match!" e botão "Embaralhar rolês" para gerar na hora (não precisa esperar a quinta).
   - Guia do dia: stories (um cartão por vez, toque avança).
   - Recados/pedidos/diário: mosaico colorido de cartões. Contexto: mosaico de categorias + folha. Cofre: mural em 2 colunas + botão "+". Pedidos: abertos em carrossel, histórico numa folha. Calendário: anel com o dia do ciclo e etiquetas. Lembretes: dias úteis / fim de semana (por dia só se quiser).
+- **Movimento (pedido do Emanuel)**: rostos vivos (piscam; 5 pula, 4 balança, 3 respira, 2 cai de leve, 1 com lágrima caindo; pulinho ao escolher no check-in), gatos da sala vivos (respiram, piscam, orelha e rabo, inclinam a cabeça; brincando = bote no novelo com o outro acompanhando com a cabeça; dormindo = respiração lenta e "z"; apoio = encostados com corações subindo) e **tocáveis** (pulinho + "prrr" + coraçõezinhos).
+- Gato passeando: atravessa o rodapé a cada 40-80 s (às vezes ao trocar de tela), nunca para em cima de botão; tocar = para, "miau · nome", coraçõezinhos. Desligável em Ajustes → Gatinhos (preferência do aparelho, em localStorage) e desligado automaticamente com "Reduzir movimento".
+- Comemoração com coraçõezinhos em recado/pedido/cuidado enviados, "Feito", "Fiz isso", reações, gatos e match; transição suave entre telas; ícone da barra pula ao ser escolhido.
+- Tudo em CSS (sem biblioteca de animação) e respeitando `prefers-reduced-motion`.

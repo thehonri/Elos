@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useApp } from "@/lib/app-context";
 import { IconAsk, IconBook, IconCal, IconGear, IconUs } from "@/components/Icons";
+import { WalkingCats } from "@/components/WalkingCats";
 
 const NAV = [
   { href: "/nos", label: "Nós", Icon: IconUs },
@@ -35,8 +36,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="app-shell mx-auto flex max-w-md flex-col">
       <div ref={scroller} className="app-scroll flex-1" data-testid="app-scroll">
-        <div className={fullscreen ? "" : "pb-8"}>{children}</div>
+        <div key={path} className={`page-in ${fullscreen ? "" : "pb-16"}`}>{children}</div>
       </div>
+      {!fullscreen && <div className="relative h-0"><WalkingCats /></div>}
       {!fullscreen && (
         <nav className="safe-bottom z-40 shrink-0 bg-[var(--card)] shadow-[0_-8px_24px_rgba(16,60,52,.06)]" aria-label="Principal">
           <ul className="mx-auto flex max-w-md justify-around pt-1.5">
@@ -45,7 +47,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               return (
                 <li key={href}>
                   <Link href={href} className={`flex min-w-[62px] flex-col items-center gap-0.5 rounded-[18px] px-2 py-1.5 text-[11px] font-bold transition-colors ${active ? "bg-[var(--mint)] text-[var(--accent-text)]" : "text-[var(--muted)]"}`} aria-current={active ? "page" : undefined}>
-                    <Icon size={24} />
+                    <span key={active ? "on" : "off"} className={active ? "nav-pop" : undefined}><Icon size={24} /></span>
                     {label}
                   </Link>
                 </li>

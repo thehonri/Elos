@@ -7,6 +7,7 @@ import { RequestPanel } from "@/components/RequestPanel";
 import { TouchPanel } from "@/components/TouchPanel";
 import { Header, Toast } from "@/components/ui";
 import { useToast } from "@/components/useToast";
+import { celebrate } from "@/lib/celebrate";
 import { Sheet } from "@/components/Sheet";
 import { Carousel, NowCard } from "@/components/Carousel";
 import { IconCheck, IconGift } from "@/components/Icons";
@@ -65,7 +66,7 @@ export default function Pedidos() {
                 return (
                   <NowCard key={r.id} bg={toMe ? "var(--sky)" : "var(--chip)"} icon={<IconGift size={18} />} kicker={toMe ? `${who} pediu` : `você pediu · esperando ${who}`} title={label(r)} testid="request-item">
                     {toMe
-                      ? <button className="btn w-full" onClick={() => done(r)} data-testid="request-done"><IconCheck size={20} /> Feito</button>
+                      ? <button className="btn w-full" onClick={(e) => { celebrate(e); done(r); }} data-testid="request-done"><IconCheck size={20} /> Feito</button>
                       : <button className="text-sm font-semibold underline opacity-70" onClick={() => cancel(r)} data-testid="request-cancel">cancelar</button>}
                   </NowCard>
                 );

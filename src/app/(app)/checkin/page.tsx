@@ -8,6 +8,7 @@ import { addDays } from "@/lib/cycle";
 import { MOOD_LABEL, SYMPTOMS, WANTS } from "@/lib/content";
 import { Face } from "@/components/Face";
 import { AddableChips } from "@/components/AddableChips";
+import { celebrate } from "@/lib/celebrate";
 import { usePresets } from "@/lib/presets";
 import type { DailyLog } from "@/lib/data";
 
@@ -38,9 +39,11 @@ export default function Checkin() {
 
   if (!me) return null;
 
-  async function pickMood(m: number) {
+  async function pickMood(m: number, e?: React.MouseEvent) {
     setMood(m);
     setBusy(true);
+    if (m >= 4) celebrate(e, m === 5 ? 14 : 8);
+    await new Promise((r) => setTimeout(r, 320));
     await sb().from("daily_logs").upsert({ user_id: me!.user_id, date: today, mood: m }, { onConflict: "user_id,date" });
     setBusy(false);
     setStep(2);
@@ -78,12 +81,12 @@ export default function Checkin() {
             <button
               key={m}
               disabled={busy}
-              onClick={() => pickMood(m)}
+              onClick={(e) => pickMood(m, e)}
               className="tap-pop card flex items-center gap-4 px-6 py-3 text-left text-xl font-bold"
               aria-label={`${m} - ${MOOD_LABEL[m]}`}
               data-testid={`face-${m}`}
             >
-              <Face mood={m} size={60} />
+              <Face mood={m} size={60} picked={mood === m} />
               {MOOD_LABEL[m]}
             </button>
           ))}
