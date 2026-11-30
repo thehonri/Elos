@@ -3,6 +3,7 @@ import { adminClient, json } from "@/lib/server/admin";
 import { pushTo } from "@/lib/server/push";
 import { addDays } from "@/lib/cycle";
 import { nowParts, weekStart } from "@/lib/dates";
+import { makeOutings } from "@/lib/outings";
 
 // Chamado pelo pg_cron + pg_net a cada 5 min. Protegido por CRON_SECRET.
 function authorized(req: Request) {
@@ -16,10 +17,7 @@ function authorized(req: Request) {
 const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 const WINDOW = 60; // se o cron atrasar, ainda manda dentro de 1h
 
-const OUTING_FALLBACK = [
-  "Piquenique no parque", "Cinema com pipoca grande", "Feira de rua no domingo", "Café da manhã fora",
-  "Trilha leve", "Museu ou exposição", "Jantar num lugar novo", "Sorvete no fim da tarde", "Noite de jogos em casa", "Cozinhar algo juntos",
-];
+
 
 export async function POST(req: Request) {
   if (!authorized(req)) return json({ error: "unauthorized" }, 401);
@@ -58,7 +56,6 @@ export async function POST(req: Request) {
 
   // por casal: saúde dos gatos e rolês de quinta
   const couples = new Map<string, { members: string[]; tz: string }>();
-  type Pick = { couple_id: string; week: string; title: string; context_item_id: string | null; details: string | null };
   for (const p of profiles ?? []) {
     const c = couples.get(p.couple_id) ?? { members: [] as string[], tz: p.timezone };
     c.members.push(p.user_id);
@@ -83,13 +80,10 @@ export async function POST(req: Request) {
     const week = weekStart(local.date);
     if (local.weekday === 4 && local.minutes >= 19 * 60 && c.members.length === 2) {
       const { data: couple } = await db.from("couples").select("outings_week").eq("id", coupleId).single();
-      if (couple?.outings_week !== week) {
-        const { data: items } = await db.from("context_items").select("id, title, category, cost_level").eq("couple_id", coupleId).in("category", ["restaurante", "lugar", "filme", "comida"]);
-        const picks = [...(items ?? [])].sort(() => Math.random() - 0.5).slice(0, 7).map((i): Pick => ({ couple_id: coupleId, week, title: i.title, context_item_id: i.id, details: i.category === "filme" ? "em casa" : null }));
-        for (const f of OUTING_FALLBACK.sort(() => Math.random() - 0.5)) {
-          if (picks.length >= 8) break;
-          if (!picks.some((x) => x.title === f)) picks.push({ couple_id: coupleId, week, title: f, context_item_id: null, details: null });
-        }
+      const { count: already } = await db.from("outings").select("id", { count: "exact", head: true }).eq("couple_id", coupleId).eq("week", week);
+      if (couple?.outings_week !== week && !already) {
+        const { data: items } = await db.from("context_items").select("id, title, category").eq("couple_id", coupleId);
+        const picks = makeOutings(items ?? []).map((o) => ({ ...o, couple_id: coupleId, week }));
         await db.from("outings").upsert(picks, { onConflict: "couple_id,week,title", ignoreDuplicates: true });
         await db.from("couples").update({ outings_week: week }).eq("id", coupleId);
         for (const m of c.members) await pushTo(m, { title: "Rolês do fim de semana", body: "Diga sim ou não. Só o que os dois quiserem vira plano.", url: "/roles" });

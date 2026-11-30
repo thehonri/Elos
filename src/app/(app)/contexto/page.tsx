@@ -4,22 +4,17 @@ import { sb } from "@/lib/supabase";
 import { useApp, type Pet } from "@/lib/app-context";
 import { todayIn, fmtDay, WEEKDAYS } from "@/lib/dates";
 import { addDays } from "@/lib/cycle";
+import { HEALTH, type HealthKey } from "@/lib/pets";
 import { CONTEXT_CATEGORIES, CONTEXT_TAGS, IDEAS } from "@/lib/content";
 import { Chips, Header, Section, Toast, toggle } from "@/components/ui";
 import { Sheet } from "@/components/Sheet";
 import { useToast } from "@/components/useToast";
-import { IconCheck, IconPaw, IconPlus } from "@/components/Icons";
+import { CATEGORY_ICON, IconCheck, IconPaw, IconPlus } from "@/components/Icons";
+import { CATEGORY_TONE } from "@/components/tones";
 
 type Item = { id: string; created_by: string; category: string; title: string; details: string | null; tags: string[]; cost_level: number; preferred_by: "her" | "him" | "both" };
 type Task = { id: string; task: string; default_owner: string; frequency: string; can_take_over: boolean; is_pet_task: boolean; last_done_at: string | null };
 type Cons = { monthly_budget: number; radius_km: number; free_slots: Record<string, boolean> };
-type HealthKey = "vaccine_due" | "dewormer_due" | "flea_due";
-
-const HEALTH: { key: HealthKey; label: string; every: number; everyLabel: string }[] = [
-  { key: "vaccine_due", label: "Vacina", every: 365, everyLabel: "1 ano" },
-  { key: "dewormer_due", label: "Vermífugo", every: 90, everyLabel: "3 meses" },
-  { key: "flea_due", label: "Antipulgas", every: 30, everyLabel: "1 mês" },
-];
 const FREQ: Record<string, string> = { daily: "todo dia", weekly: "toda semana", monthly: "todo mês", as_needed: "quando precisar" };
 
 export default function Contexto() {
@@ -28,7 +23,7 @@ export default function Contexto() {
   const [items, setItems] = useState<Item[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [cons, setCons] = useState<Cons | null>(null);
-  const [open, setOpen] = useState<Set<string>>(new Set());
+  const [catOpen, setCatOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState<{ cat: string; text: string; who: Item["preferred_by"] } | null>(null);
   const [editItem, setEditItem] = useState<Item | null>(null);
   const [editTask, setEditTask] = useState<Task | null>(null);
@@ -52,7 +47,6 @@ export default function Contexto() {
     setItems(its);
     setTasks((t.data as Task[]) ?? []);
     setCons((c.data as Cons) ?? null);
-    setOpen((o) => (o.size ? o : new Set(CONTEXT_CATEGORIES.filter((x) => its.some((it) => it.category === x.id)).map((x) => x.id).slice(0, 3))));
   }, [me]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
@@ -167,60 +161,18 @@ export default function Contexto() {
 
       <div className="flex flex-col gap-4 px-6">
         {tab === "itens" && (
-          <>
-            <p className="text-sm text-[var(--muted)]">O que vocês dois gostam vira sugestão, pedido pronto e ideia de rolê. Toque num item para editar.</p>
+          <div className="grid grid-cols-2 gap-3">
             {CONTEXT_CATEGORIES.map((cat) => {
-              const list = items.filter((i) => i.category === cat.id);
-              const isOpen = open.has(cat.id);
-              const ideas = (IDEAS[cat.id] ?? []).filter((x) => !titles.has(x.title.toLowerCase()));
+              const n = items.filter((i) => i.category === cat.id).length;
+              const Icon = CATEGORY_ICON[cat.id];
               return (
-                <section key={cat.id} className="card overflow-hidden" data-testid={`cat-${cat.id}`}>
-                  <button className="flex w-full items-center justify-between p-5 text-left" aria-expanded={isOpen} onClick={() => setOpen((o) => { const n = new Set(o); if (n.has(cat.id)) n.delete(cat.id); else n.add(cat.id); return n; })}>
-                    <span className="text-lg font-bold">{cat.label}</span>
-                    <span className="text-sm text-[var(--muted)]">{list.length ? list.length : ""} {isOpen ? "−" : "+"}</span>
-                  </button>
-                  {isOpen && (
-                    <div className="flex flex-col gap-3 px-5 pb-5">
-                      {list.length > 0 && (
-                        <div className="flex flex-wrap gap-2">
-                          {list.map((i) => (
-                            <button key={i.id} className="chip" onClick={() => setEditItem(i)} data-testid="ctx-item">
-                              {i.title}
-                              <span className="ml-1.5 text-xs opacity-60">{i.preferred_by === "both" ? "" : roleName(i.preferred_by)}</span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                      {adding?.cat === cat.id ? (
-                        <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); addItem(cat.id, adding.text, adding.who); setAdding({ ...adding, text: "" }); }}>
-                          <input className="input" autoFocus maxLength={120} placeholder={cat.hint} value={adding.text} onChange={(e) => setAdding({ ...adding, text: e.target.value })} aria-label={`Adicionar ${cat.add}`} data-testid="ctx-input" />
-                          <div className="flex flex-wrap items-center gap-2 text-sm">
-                            <span className="text-[var(--muted)]">quem gosta:</span>
-                            {([me.role, partner ? (me.role === "her" ? "him" : "her") : null, "both"].filter(Boolean) as Item["preferred_by"][]).map((r) => (
-                              <button type="button" key={r} className="chip min-h-[36px] px-3 text-sm" aria-pressed={adding.who === r} onClick={() => setAdding({ ...adding, who: r })}>{roleName(r)}</button>
-                            ))}
-                          </div>
-                          <div className="flex gap-2"><button className="btn flex-1">Adicionar</button><button type="button" className="btn btn-ghost" onClick={() => setAdding(null)}>fechar</button></div>
-                        </form>
-                      ) : (
-                        <button className="self-start text-sm font-bold text-[var(--accent-text)]" onClick={() => setAdding({ cat: cat.id, text: "", who: me.role })} data-testid="ctx-add"><IconPlus size={16} className="mr-1 inline" />adicionar {cat.add}</button>
-                      )}
-                      {ideas.length > 0 && (
-                        <div>
-                          <p className="label mb-1.5">ideias pra tocar</p>
-                          <div className="flex flex-wrap gap-2">
-                            {ideas.slice(0, 8).map((x) => (
-                              <button key={x.title} className="chip min-h-[38px] border-dashed text-sm" style={{ borderColor: "var(--line)" }} onClick={() => addItem(cat.id, x.title, adding?.cat === cat.id ? adding.who : me.role, x)}>+ {x.title}</button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </section>
+                <button key={cat.id} className="tap-pop flex min-h-[112px] flex-col justify-between rounded-[26px] p-4 text-left" style={{ background: CATEGORY_TONE[cat.id] }} onClick={() => { setCatOpen(cat.id); setAdding({ cat: cat.id, text: "", who: me.role }); }} data-testid={`cat-${cat.id}`}>
+                  <span className="flex items-start justify-between"><Icon size={28} />{n > 0 && <span className="rounded-full bg-white/60 px-2.5 py-0.5 text-sm font-bold">{n}</span>}</span>
+                  <span className="text-lg font-extrabold leading-tight">{cat.label}</span>
+                </button>
               );
             })}
-          </>
+          </div>
         )}
 
         {tab === "casa" && (
@@ -253,18 +205,17 @@ export default function Contexto() {
                   </div>
                 ))}
               </div>
-              <p className="mt-3 text-xs">Os dois recebem aviso 3 dias antes e no dia.</p>
             </Section>
 
             <Section title="Tarefas da casa">
-              <ul className="flex flex-col gap-2">
+              <ul className="flex flex-col">
                 {tasks.map((t) => (
-                  <li key={t.id} className="inner flex items-center gap-2 rounded-2xl bg-[var(--chip)] p-3">
-                    <button className="flex-1 text-left" onClick={() => setEditTask(t)} data-testid="task-edit">
-                      <span className="font-bold">{t.is_pet_task && <IconPaw size={16} className="mr-1 inline" />}{t.task}</span>
-                      <span className="block text-xs text-[var(--muted)]">{FREQ[t.frequency]} · {roleName(t.default_owner)}{t.can_take_over ? " · dá pra assumir" : ""}</span>
+                  <li key={t.id} className="flex items-center gap-3 py-1.5">
+                    <button onClick={() => taskDone(t)} aria-label={doneToday(t) ? `Desmarcar ${t.task}` : `Feito: ${t.task}`} aria-pressed={doneToday(t)}
+                      className={`grid h-10 w-10 shrink-0 place-items-center rounded-full transition-colors ${doneToday(t) ? "bg-[var(--accent)] text-[var(--accent-ink)]" : "border-2 border-[var(--line)] bg-[var(--card)]"}`}>
+                      {doneToday(t) ? <IconCheck size={20} /> : t.is_pet_task ? <IconPaw size={18} /> : null}
                     </button>
-                    <button className={`btn min-h-[44px] px-4 ${doneToday(t) ? "" : "btn-soft"}`} onClick={() => taskDone(t)}><IconCheck size={18} /> {doneToday(t) ? "feito" : "fazer"}</button>
+                    <button className={`flex-1 text-left font-bold ${doneToday(t) ? "opacity-50 line-through" : ""}`} onClick={() => setEditTask(t)} data-testid="task-edit">{t.task}</button>
                   </li>
                 ))}
               </ul>
@@ -291,6 +242,45 @@ export default function Contexto() {
           </Section>
         )}
       </div>
+
+      {/* categoria aberta */}
+      <Sheet open={!!catOpen && !editItem} onClose={() => { setCatOpen(null); setAdding(null); }} title={CONTEXT_CATEGORIES.find((c) => c.id === catOpen)?.label ?? ""}>
+        {catOpen && (() => {
+          const cat = CONTEXT_CATEGORIES.find((c) => c.id === catOpen)!;
+          const list = items.filter((i) => i.category === cat.id);
+          const ideas = (IDEAS[cat.id] ?? []).filter((x) => !titles.has(x.title.toLowerCase()));
+          return (
+            <div className="flex max-h-[70dvh] flex-col gap-4 overflow-y-auto pb-1">
+              <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (adding) { addItem(cat.id, adding.text, adding.who); setAdding({ ...adding, text: "" }); } }}>
+                <input className="input" maxLength={120} placeholder={cat.hint} value={adding?.text ?? ""} onChange={(e) => setAdding({ cat: cat.id, who: adding?.who ?? me.role, text: e.target.value })} aria-label={`Adicionar ${cat.add}`} data-testid="ctx-input" />
+                <button className="btn shrink-0 px-5" aria-label="Adicionar"><IconPlus size={22} /></button>
+              </form>
+              <div className="-mt-2 flex items-center gap-2 text-sm">
+                <span className="text-[var(--muted)]">de quem:</span>
+                {([me.role, partner ? (me.role === "her" ? "him" : "her") : null, "both"].filter(Boolean) as Item["preferred_by"][]).map((r) => (
+                  <button type="button" key={r} className="chip min-h-[34px] px-3 text-sm" aria-pressed={(adding?.who ?? me.role) === r} onClick={() => setAdding({ cat: cat.id, text: adding?.text ?? "", who: r })}>{roleName(r)}</button>
+                ))}
+              </div>
+              {list.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {list.map((i) => (
+                    <button key={i.id} className="chip" onClick={() => setEditItem(i)} data-testid="ctx-item">
+                      {i.title}<span className="ml-1.5 text-xs opacity-60">{i.preferred_by === "both" ? "" : roleName(i.preferred_by)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {ideas.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {ideas.map((x) => (
+                    <button key={x.title} className="chip min-h-[38px] border-dashed bg-transparent text-sm" style={{ borderColor: "var(--line)" }} onClick={() => addItem(cat.id, x.title, adding?.who ?? me.role, x)}>+ {x.title}</button>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })()}
+      </Sheet>
 
       {/* editar item de contexto */}
       <Sheet open={!!editItem} onClose={() => setEditItem(null)} title={editItem?.created_by === me.user_id ? "Editar" : editItem?.title ?? ""}>

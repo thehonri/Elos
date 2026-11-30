@@ -3,15 +3,16 @@ import { useCallback, useEffect, useState } from "react";
 import { sb } from "@/lib/supabase";
 import { useApp } from "@/lib/app-context";
 import { todayIn } from "@/lib/dates";
-import { Header, Section, Toast } from "@/components/ui";
+import { Header, Toast } from "@/components/ui";
+import { IconPlus } from "@/components/Icons";
 import { useToast } from "@/components/useToast";
 import { VaultCard, type VaultItem } from "@/components/VaultCard";
 import { Sheet } from "@/components/Sheet";
 
 const KINDS = [
   { id: "phrase", label: "Uma frase" },
-  { id: "compliment", label: "Um elogio que recebi" },
-  { id: "message", label: "Mensagem pra um dia ruim" },
+  { id: "compliment", label: "Um elogio" },
+  { id: "message", label: "Pra um dia ruim" },
   { id: "photo", label: "Uma foto" },
 ] as const;
 
@@ -23,6 +24,7 @@ export default function Cofre() {
   const [file, setFile] = useState<File | null>(null);
   const [petId, setPetId] = useState<string | null>(null);
   const [editing, setEditing] = useState<VaultItem | null>(null);
+  const [opened, setOpened] = useState<VaultItem | null>(null);
   const toast = useToast();
   const today = todayIn(me?.timezone);
 
@@ -74,43 +76,68 @@ export default function Cofre() {
   const md = today.slice(5);
   const yearAgo = items.filter((i) => i.created_at.slice(5, 10) === md && i.created_at.slice(0, 4) < today.slice(0, 4));
 
+  const kindTone: Record<string, string> = { phrase: "var(--lavender)", compliment: "var(--butter)", message: "var(--peach)", photo: "var(--sky)" };
+  const left = items.filter((_, k) => k % 2 === 0);
+  const right = items.filter((_, k) => k % 2 === 1);
+  const card = (v: VaultItem) => (
+    <VaultCard key={v.id} item={v} compact onOpen={() => setOpened(v)}
+      badge={v.kind === "message" && v.author === me.user_id ? (v.delivered_at ? "entregue" : `guardada pra ${partner?.name?.split(" ")[0] || "seu amor"}`) : undefined} />
+  );
+
   return (
-    <main className="flex flex-col gap-4">
-      <Header title="Cofre do casal" back="/nos" />
+    <main className="flex flex-col gap-5">
+      <Header title="Cofre" back="/nos" />
       <div className="flex flex-col gap-5 px-6">
         {yearAgo.length > 0 && (
-          <Section title="Neste dia, há um ano">
+          <section>
+            <p className="mb-2 text-lg font-extrabold tracking-tight">Neste dia, há um ano</p>
             <div className="flex flex-col gap-3">{yearAgo.map((v) => <VaultCard key={v.id} item={v} />)}</div>
-          </Section>
+          </section>
         )}
-        <Section title="Guardar">
+        {items.length ? (
+          <div className="grid grid-cols-2 items-start gap-3">
+            <div className="flex flex-col gap-3">{left.map(card)}</div>
+            <div className="flex flex-col gap-3">{right.map(card)}</div>
+          </div>
+        ) : (
+          <div className="rounded-[28px] p-8 text-center" style={{ background: "var(--lavender)" }}>
+            <p className="text-xl font-extrabold">Guarde uma coisa boa hoje</p>
+            <p className="mt-1 text-sm opacity-70">Ela volta nos dias difíceis.</p>
+          </div>
+        )}
+      </div>
+
+      <button onClick={() => setKind("phrase")} className="fixed bottom-28 right-6 z-40 grid h-16 w-16 place-items-center rounded-full bg-[var(--accent)] text-[var(--accent-ink)] shadow-[0_10px_24px_rgba(64,209,178,.45)] active:scale-90" aria-label="Guardar no Cofre" data-testid="vault-add">
+        <IconPlus size={30} />
+      </button>
+
+      <Sheet open={!!kind} onClose={() => { setKind(null); setText(""); setFile(null); }} title="Guardar no Cofre">
+        <form onSubmit={save} className="flex flex-col gap-3">
           <div className="grid grid-cols-2 gap-2">
             {KINDS.map((k) => (
-              <button key={k.id} className="chip justify-center" aria-pressed={kind === k.id} onClick={() => setKind(kind === k.id ? null : k.id)} data-testid={`vault-${k.id}`}>{k.label}</button>
+              <button type="button" key={k.id} className={`min-h-[60px] rounded-[18px] px-3 text-left text-sm font-bold transition-transform ${kind === k.id ? "ring-2 ring-[var(--accent)]" : "opacity-70"}`} style={{ background: kindTone[k.id] }} onClick={() => setKind(k.id)} data-testid={`vault-${k.id}`}>{k.label}</button>
             ))}
           </div>
-          {kind && (
-            <form onSubmit={save} className="mt-3 flex flex-col gap-2">
-              {kind === "photo" && <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} aria-label="Foto" />}
-              {kind === "photo" && pets.length > 0 && (
-                <div className="flex flex-wrap gap-2">{pets.map((p) => <button type="button" key={p.id} className="chip" aria-pressed={petId === p.id} onClick={() => setPetId(petId === p.id ? null : p.id)}>{p.name}</button>)}</div>
-              )}
-              <textarea className="input" maxLength={500} value={text} onChange={(e) => setText(e.target.value)} aria-label="Texto"
-                placeholder={kind === "message" ? `Escreva algo para ${partner?.name || "seu amor"} ler num dia difícil` : kind === "photo" ? "Legenda (opcional)" : "Escreva aqui"} required={kind !== "photo"} />
-              <button className="btn">Guardar</button>
-            </form>
+          {kind === "photo" && <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} aria-label="Foto" />}
+          {kind === "photo" && pets.length > 0 && (
+            <div className="flex flex-wrap gap-2">{pets.map((p) => <button type="button" key={p.id} className="chip" aria-pressed={petId === p.id} onClick={() => setPetId(petId === p.id ? null : p.id)}>{p.name}</button>)}</div>
           )}
-        </Section>
-        <div className="flex flex-col gap-3">
-          {items.map((v) => (
-            <div key={v.id}>
-              {v.kind === "message" && v.author === me.user_id && <p className="label mb-1 ml-2">{v.delivered_at ? "já entregue" : "guardada para um dia difícil"}</p>}
-              <VaultCard item={v} onDelete={v.author === me.user_id ? () => remove(v) : undefined} onEdit={v.author === me.user_id ? () => setEditing(v) : undefined} />
-            </div>
-          ))}
-          {!items.length && <p className="text-center text-sm text-[var(--muted)]">O Cofre ainda está vazio. Guarde uma coisa boa hoje.</p>}
-        </div>
-      </div>
+          <textarea className="input" maxLength={500} value={text} onChange={(e) => setText(e.target.value)} aria-label="Texto"
+            placeholder={kind === "message" ? `Algo pra ${partner?.name?.split(" ")[0] || "seu amor"} ler num dia difícil` : kind === "photo" ? "Legenda (opcional)" : "Escreva aqui"} required={kind !== "photo"} />
+          <button className="btn">Guardar</button>
+        </form>
+      </Sheet>
+
+      <Sheet open={!!opened} onClose={() => setOpened(null)} title="">
+        {opened && (
+          <div className="-mt-6 flex max-h-[75dvh] flex-col gap-3 overflow-y-auto">
+            <VaultCard item={opened}
+              onEdit={opened.author === me.user_id && opened.kind !== "photo" ? () => { setEditing(opened); setOpened(null); } : undefined}
+              onDelete={opened.author === me.user_id ? () => { remove(opened); setOpened(null); } : undefined} />
+          </div>
+        )}
+      </Sheet>
+
       <Sheet open={!!editing} onClose={() => setEditing(null)} title="Editar">
         {editing && (
           <div className="flex flex-col gap-3">

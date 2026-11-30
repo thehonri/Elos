@@ -3,10 +3,11 @@ import { useCallback, useEffect, useState } from "react";
 import { sb } from "@/lib/supabase";
 import { useApp } from "@/lib/app-context";
 import { todayIn } from "@/lib/dates";
+import { IconQuestion } from "./Icons";
 
 type Q = { id: number; text: string; options: string[] };
 
-/** Pergunta do dia: a resposta do outro só aparece depois que você responde (garantido no RLS). */
+/** Pergunta do dia (cartão): a resposta do outro só aparece depois que você responde (garantido no RLS). */
 export function DailyQuestion() {
   const { me, partner } = useApp();
   const today = todayIn(me?.timezone);
@@ -27,22 +28,25 @@ export function DailyQuestion() {
 
   const mine = answers.find((a) => a.user_id === me.user_id);
   const theirs = answers.find((a) => a.user_id !== me.user_id);
+  const who = partner?.name?.split(" ")[0] || "Seu amor";
   async function answer(option: string) {
     await sb().from("question_answers").insert({ question_id: q!.id, couple_id: me!.couple_id, user_id: me!.user_id, date: today, option });
     load();
   }
   return (
-    <section className="tone-card p-5" style={{ background: "var(--butter)" }}>
-      <p className="label">Pergunta do dia</p>
-      <p className="mt-1 text-lg font-bold">{q.text}</p>
+    <div className="flex h-full min-h-[184px] flex-col rounded-[28px] p-5" style={{ background: "var(--butter)" }} data-testid="daily-question">
+      <div className="flex items-center gap-2 opacity-70"><IconQuestion size={18} /><span className="text-xs font-bold uppercase tracking-wider">Pergunta do dia</span></div>
+      <p className="mt-2 text-[20px] font-extrabold leading-tight tracking-tight">{q.text}</p>
       {!mine ? (
-        <div className="mt-3 flex flex-wrap gap-2">{q.options.map((o) => <button key={o} className="chip" onClick={() => answer(o)}>{o}</button>)}</div>
+        <div className="mt-auto flex flex-wrap gap-2 pt-4">
+          {q.options.map((o) => <button key={o} className="chip min-h-[40px] bg-[var(--card)] text-sm" onClick={() => answer(o)}>{o}</button>)}
+        </div>
       ) : (
-        <div className="mt-3 text-sm">
-          <p>Você: <b>{mine.option}</b></p>
-          <p>{partner?.name || "Seu amor"}: {theirs ? <b>{theirs.option}</b> : <span className="text-[var(--muted)]">ainda não respondeu</span>}</p>
+        <div className="mt-auto grid grid-cols-2 gap-2 pt-4 text-center">
+          <div className="rounded-2xl bg-[var(--card)] p-3"><p className="text-xs opacity-60">você</p><p className="font-bold">{mine.option}</p></div>
+          <div className="rounded-2xl bg-[var(--card)] p-3"><p className="text-xs opacity-60">{who}</p><p className="font-bold">{theirs ? theirs.option : "…"}</p></div>
         </div>
       )}
-    </section>
+    </div>
   );
 }

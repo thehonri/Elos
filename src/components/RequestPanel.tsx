@@ -49,11 +49,12 @@ export function RequestPanel({ onSent }: { onSent: (msg: string) => void }) {
       testid="request-panel"
       options={options}
       busy={busy}
-      initial={10}
+      initial={7}
       onPick={(o) => send(o)}
       onCreate={(t, save) => send(null, t, save)}
       onRemove={remove}
       placeholder="Escrever um pedido"
+      variant="tiles"
     />
   );
 }

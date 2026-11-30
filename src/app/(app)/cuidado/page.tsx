@@ -7,7 +7,9 @@ import { REACTIONS, requestLabel } from "@/lib/content";
 import type { SuggestionCard } from "@/lib/suggest";
 import { careOptions, type Ctx, type Option } from "@/lib/smart";
 import { usePresets } from "@/lib/presets";
-import { Header, Section, Toast } from "@/components/ui";
+import { Header, Toast } from "@/components/ui";
+import { Sheet } from "@/components/Sheet";
+import { IconPlus } from "@/components/Icons";
 import { useToast } from "@/components/useToast";
 import { OptionPicker } from "@/components/OptionPicker";
 
@@ -23,6 +25,7 @@ export default function Cuidado() {
   const [tasks, setTasks] = useState<{ id: string; task: string }[]>([]);
   const [reqs, setReqs] = useState<{ id: string; type: string; custom_text: string | null }[]>([]);
   const [filter, setFilter] = useState<"all" | "mine" | "theirs">("all");
+  const [adding, setAdding] = useState(false);
   const toast = useToast();
 
   const load = useCallback(async () => {
@@ -86,9 +89,10 @@ export default function Cuidado() {
     <main className="flex flex-col gap-4">
       <Header title="Diário de cuidado" back="/nos" />
       <div className="flex flex-col gap-5 px-6">
-        <Section tone="mint" title={`O que eu fiz por ${who} hoje`}>
-          <OptionPicker options={options} initial={10} onPick={(o) => add(o.label, o)} onCreate={(t, save) => add(t, undefined, save)} onRemove={remove} placeholder="Escrever o que eu fiz" testid="care-panel" />
-        </Section>
+        <button className="tap-pop flex min-h-[96px] items-center gap-4 rounded-[28px] p-5 text-left" style={{ background: "var(--mint)" }} onClick={() => setAdding(true)} data-testid="care-add">
+          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[var(--accent)] text-[var(--accent-ink)]"><IconPlus size={28} /></span>
+          <span className="text-xl font-extrabold leading-tight tracking-tight">O que eu fiz por {who} hoje</span>
+        </button>
 
         <div className="grid grid-cols-3 gap-1 rounded-full bg-[var(--chip)] p-1" role="tablist">
           {([["all", "Tudo"], ["mine", "Eu fiz"], ["theirs", `${who} fez`]] as const).map(([id, l]) => (
@@ -98,9 +102,9 @@ export default function Cuidado() {
 
         <ul className="flex flex-col gap-3">
           {shown.map((c) => (
-            <li key={c.id} className="card p-5">
-              <p className="text-xs text-[var(--muted)]">{fmtDay(c.date, { weekday: "short", day: "numeric", month: "short" })} · {c.by_user === me.user_id ? "você fez" : `${who} fez por você`}</p>
-              <p className="mt-0.5 font-bold">{c.description}</p>
+            <li key={c.id} className="rounded-[24px] p-5" style={{ background: c.by_user === me.user_id ? "var(--card)" : "var(--peach)", boxShadow: "var(--shadow)" }}>
+              <p className="text-[11px] font-bold uppercase tracking-wider opacity-50">{fmtDay(c.date, { weekday: "short", day: "numeric", month: "short" })} · {c.by_user === me.user_id ? "você" : who}</p>
+              <p className="mt-1 text-lg font-bold leading-snug">{c.description}</p>
               {c.for_user === me.user_id && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   {REACTIONS.map((r) => (
@@ -119,6 +123,11 @@ export default function Cuidado() {
           {!shown.length && <p className="text-center text-sm text-[var(--muted)]">Nada anotado ainda.</p>}
         </ul>
       </div>
+      <Sheet open={adding} onClose={() => setAdding(false)} title={`O que eu fiz por ${who}`}>
+        <div className="max-h-[68dvh] overflow-y-auto pb-1">
+          <OptionPicker variant="tiles" options={options} initial={9} onPick={(o) => { add(o.label, o); setAdding(false); }} onCreate={(t, save) => { add(t, undefined, save); setAdding(false); }} onRemove={remove} placeholder="Escrever" testid="care-panel" />
+        </div>
+      </Sheet>
       <Toast text={toast.text} />
     </main>
   );

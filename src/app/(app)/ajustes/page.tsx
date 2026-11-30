@@ -28,6 +28,7 @@ export default function Ajustes() {
   const [newToken, setNewToken] = useState<string | null>(null);
   const [push, setPush] = useState<string>("…");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [perDay, setPerDay] = useState<Record<string, boolean>>({});
   const toast = useToast();
 
   const load = useCallback(async () => {
@@ -152,18 +153,49 @@ export default function Ajustes() {
           <p className="mt-2 text-xs text-[var(--muted)]">No iPhone, só funciona com o Elo aberto pela Tela de Início (iOS 16.4 ou mais novo).</p>
         </Section>
 
-        {(["checkin", "reaction"] as const).map((kind) => (
-          <Section key={kind} title={kind === "checkin" ? "Lembrete de check-in" : "Lembrete de reação (21h)"}>
-            <ul className="flex flex-col gap-2">
-              {group(kind).map((r) => (
-                <li key={r.weekday} className="flex items-center justify-between gap-2">
-                  <button className="chip min-w-[110px]" aria-pressed={r.enabled} onClick={() => setRem(r, { enabled: !r.enabled })}>{WEEKDAYS[r.weekday]}</button>
-                  <input type="time" className="input max-w-[130px] min-h-[44px]" value={r.time.slice(0, 5)} disabled={!r.enabled} onChange={(e) => setRem(r, { time: e.target.value })} aria-label={`Horário de ${WEEKDAYS[r.weekday]}`} />
-                </li>
-              ))}
-            </ul>
-          </Section>
-        ))}
+        <Section title="Lembretes">
+          {(["checkin", "reaction"] as const).map((kind) => {
+            const rows = group(kind);
+            const grp = (days: number[]) => rows.filter((r) => days.includes(r.weekday));
+            const groups = [{ id: "uteis", label: "Dias úteis", days: [1, 2, 3, 4, 5] }, { id: "fds", label: "Fim de semana", days: [0, 6] }];
+            const mixed = groups.some((g) => new Set(grp(g.days).map((r) => `${r.enabled}${r.time.slice(0, 5)}`)).size > 1);
+            return (
+              <div key={kind} className="mb-4 last:mb-0">
+                <p className="mb-2 font-bold">{kind === "checkin" ? "Como você está?" : "Reagir ao que fizeram"}</p>
+                {!(perDay[kind] || mixed) ? (
+                  <ul className="flex flex-col gap-2">
+                    {groups.map((g) => {
+                      const first = grp(g.days)[0];
+                      if (!first) return null;
+                      const on = grp(g.days).some((r) => r.enabled);
+                      return (
+                        <li key={g.id} className="flex items-center gap-3">
+                          <button className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${on ? "bg-[var(--accent)]" : "bg-[var(--line)]"}`} role="switch" aria-checked={on} aria-label={`${g.label} ${on ? "ligado" : "desligado"}`}
+                            onClick={() => grp(g.days).forEach((r) => setRem(r, { enabled: !on }))}>
+                            <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${on ? "left-7" : "left-1"}`} />
+                          </button>
+                          <span className="flex-1 text-sm font-semibold">{g.label}</span>
+                          <input type="time" className="input max-w-[120px] min-h-[44px]" value={first.time.slice(0, 5)} disabled={!on}
+                            onChange={(e) => grp(g.days).forEach((r) => setRem(r, { time: e.target.value }))} aria-label={`Horário ${g.label}`} />
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <ul className="flex flex-col gap-2">
+                    {rows.map((r) => (
+                      <li key={r.weekday} className="flex items-center justify-between gap-2">
+                        <button className="chip min-w-[110px]" aria-pressed={r.enabled} onClick={() => setRem(r, { enabled: !r.enabled })}>{WEEKDAYS[r.weekday]}</button>
+                        <input type="time" className="input max-w-[120px] min-h-[44px]" value={r.time.slice(0, 5)} disabled={!r.enabled} onChange={(e) => setRem(r, { time: e.target.value })} aria-label={`Horário de ${WEEKDAYS[r.weekday]}`} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {!mixed && <button className="mt-2 text-xs text-[var(--muted)] underline" onClick={() => setPerDay((p) => ({ ...p, [kind]: !p[kind] }))}>{perDay[kind] ? "agrupar" : "ajustar por dia"}</button>}
+              </div>
+            );
+          })}
+        </Section>
 
         <Section title="Atalho do iPhone" action={<Link href="/atalho" className="text-sm underline">como montar</Link>}>
           {newToken && (

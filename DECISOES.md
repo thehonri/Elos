@@ -52,3 +52,8 @@ Uma linha por decisão: decisão — motivo.
 - Rolês: cada um pode sugerir o próprio rolê da semana (já conta como sim).
 - **Barra inferior fixa de verdade**: moldura do app fixa (`.app-shell`) e só o miolo rola — o elástico do iOS arrastava a página inteira com a barra.
 - Gatos redesenhados (estilo fofinho); na brincadeira, um gato observa e o outro brinca com o novelo do lado oposto — ninguém de frente para o outro.
+- **Redesign "leve" (pedido do Emanuel: o app é pra descontrair, não mais uma tela de trabalho)**. Regras: uma coisa por vez; cartões que se deslizam no lugar de listas; títulos curtos e nenhum parágrafo explicativo; cor e ícone no lugar de texto.
+  - Nós: "sala" com os dois rostos + gatos, 4 botões redondos (Recado, Pedir, Cofre, Rolês) e a fila "Agora" (carrossel) só com o que importa no momento: pedidos pra mim, reações, recado recebido, guia dela, dica quando o outro está mal, ideias, gatos, pergunta do dia, rolês. Recado e Pedir abrem em folha.
+  - Rolês: baralho estilo Tinder com arrasto, carimbos TOPO/PASSO, tela "Deu match!" e botão "Embaralhar rolês" para gerar na hora (não precisa esperar a quinta).
+  - Guia do dia: stories (um cartão por vez, toque avança).
+  - Recados/pedidos/diário: mosaico colorido de cartões. Contexto: mosaico de categorias + folha. Cofre: mural em 2 colunas + botão "+". Pedidos: abertos em carrossel, histórico numa folha. Calendário: anel com o dia do ciclo e etiquetas. Lembretes: dias úteis / fim de semana (por dia só se quiser).

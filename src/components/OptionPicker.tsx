@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import type { Option } from "@/lib/smart";
+import { tone } from "./tones";
+import { IconHeart, IconPen } from "./Icons";
 
 /**
  * Lista de opções de 1 toque + "escrever o meu" (vira atalho pessoal) + modo editar (apaga atalhos).
@@ -15,6 +17,7 @@ export function OptionPicker({
   initial = 8,
   testid,
   busy,
+  variant = "chips",
 }: {
   options: Option[];
   onPick: (o: Option) => void;
@@ -24,7 +27,9 @@ export function OptionPicker({
   initial?: number;
   testid?: string;
   busy?: boolean;
+  variant?: "chips" | "tiles";
 }) {
+  const [sent, setSent] = useState<string | null>(null);
   const [all, setAll] = useState(false);
   const [edit, setEdit] = useState(false);
   const [writing, setWriting] = useState(false);
@@ -35,6 +40,32 @@ export function OptionPicker({
 
   return (
     <div className="flex flex-col gap-3" data-testid={testid}>
+      {variant === "tiles" && !edit && !writing ? (
+        <div className="grid grid-cols-2 gap-2.5">
+          {shown.map((o, i) => (
+            <button
+              key={o.key}
+              type="button"
+              disabled={busy}
+              data-testid="option"
+              onClick={() => { setSent(o.key); setTimeout(() => setSent(null), 900); onPick(o); }}
+              className="tap-pop relative flex min-h-[84px] items-end overflow-hidden rounded-[22px] p-3.5 text-left text-[15px] font-bold leading-snug"
+              style={{ background: tone(i) }}
+            >
+              {o.label}
+              {sent === o.key && <span className="fly-heart absolute right-3 top-3 text-[var(--accent-text)]"><IconHeart size={22} /></span>}
+            </button>
+          ))}
+          {options.length > initial && (
+            <button type="button" className="flex min-h-[84px] items-center justify-center rounded-[22px] bg-[var(--chip)] p-3 text-sm font-bold" onClick={() => setAll((v) => !v)}>{all ? "ver menos" : `+${options.length - initial} ideias`}</button>
+          )}
+          {onCreate && (
+            <button type="button" className="flex min-h-[84px] flex-col items-start justify-end gap-1 rounded-[22px] border-2 border-dashed border-[var(--line)] p-3.5 text-left text-[15px] font-bold" onClick={() => setWriting(true)} data-testid="write-own">
+              <IconPen size={20} /> {placeholder}
+            </button>
+          )}
+        </div>
+      ) : (
       <div className="flex flex-wrap gap-2">
         {shown.map((o) => (
           <span key={o.key} className="relative">
@@ -55,8 +86,12 @@ export function OptionPicker({
           <button type="button" className="chip" onClick={() => setAll((v) => !v)}>{all ? "ver menos" : `ver mais (${options.length - initial})`}</button>
         )}
       </div>
+      )}
 
-      {onCreate && !writing && !edit && (
+      {variant === "tiles" && hasMine && onRemove && !edit && !writing && (
+        <button type="button" className="self-center text-xs text-[var(--muted)] underline" onClick={() => setEdit(true)}>editar meus atalhos</button>
+      )}
+      {variant === "chips" && onCreate && !writing && !edit && (
         <div className="flex gap-3 text-sm">
           <button type="button" className="font-bold text-[var(--accent-text)]" onClick={() => setWriting(true)} data-testid="write-own">+ {placeholder.toLowerCase()}</button>
           {hasMine && onRemove && <button type="button" className="text-[var(--muted)] underline" onClick={() => setEdit(true)}>editar meus</button>}

@@ -7,16 +7,19 @@ import { todayIn, weekStart, nowParts, fmtDay } from "@/lib/dates";
 import { addDays, predict, PHASES, type Prediction } from "@/lib/cycle";
 import { myLog, partnerLog, myCycles, partnerCycles, moodValue, type DailyLog, type PartnerDaily } from "@/lib/data";
 import { MOOD_LABEL, MOOD_SIMPLE_LABEL, REACTIONS, touchLabel, requestLabel, PARTNER_TIP } from "@/lib/content";
-import { TouchPanel } from "@/components/TouchPanel";
 import { suggest, type SuggestionCard } from "@/lib/suggest";
+import { dayInfo, guideFor, type DayInfo } from "@/lib/cycle-guide";
+import { HEALTH } from "@/lib/pets";
 import { Face, EmptyFace } from "@/components/Face";
 import { Cats, catMoodFor } from "@/components/Cats";
-import { IconPause, IconPlay, IconVault, IconSpark, IconCheck, IconPaw } from "@/components/Icons";
-import { Logo, Section, Toast } from "@/components/ui";
+import { IconPause, IconPlay, IconVault, IconCards, IconChat, IconGift, IconCheck, IconPaw, IconBook2, IconChart, IconSun, IconHeart, IconSpark } from "@/components/Icons";
+import { Logo, Toast } from "@/components/ui";
 import { useToast } from "@/components/useToast";
+import { Sheet } from "@/components/Sheet";
+import { Carousel, NowCard } from "@/components/Carousel";
 import { DailyQuestion } from "@/components/DailyQuestion";
-import { DayGuideCard } from "@/components/DayGuideView";
-import { dayInfo, type DayInfo } from "@/lib/cycle-guide";
+import { TouchPanel } from "@/components/TouchPanel";
+import { RequestPanel } from "@/components/RequestPanel";
 
 type Req = { id: string; from_user: string; to_user: string; type: string; custom_text: string | null; status: string; created_at: string };
 type Touch = { id: string; from_user: string; to_user: string; kind: string; custom_text: string | null; created_at: string; seen_at: string | null };
@@ -37,8 +40,9 @@ export default function Nos() {
   const [pendingReact, setPendingReact] = useState<Care[]>([]);
   const [petTasks, setPetTasks] = useState<Task[]>([]);
   const [plan, setPlan] = useState<{ id: string; title: string }[]>([]);
+  const [deckLeft, setDeckLeft] = useState(0);
+  const [sheet, setSheet] = useState<null | "touch" | "request">(null);
   const toast = useToast();
-  const herName = me?.role === "her" ? "você" : partner?.name || "ela";
 
   const load = useCallback(async () => {
     if (!me) return;
@@ -52,9 +56,16 @@ export default function Nos() {
       db.from("household").select("id, task, is_pet_task, can_take_over, last_done_at").order("created_at").order("task"),
       db.from("outing_matches").select("id, title").eq("week", weekStart(today)),
     ]);
+    const [{ data: wk }, { data: sw }] = await Promise.all([
+      db.from("outings").select("id").eq("week", weekStart(today)),
+      db.from("outing_swipes").select("outing_id"),
+    ]);
+    const swiped = new Set((sw ?? []).map((x) => x.outing_id));
+    setDeckLeft((wk ?? []).filter((x) => !swiped.has(x.id)).length);
     setMine(m);
     setTheirs(t);
-    setLastTouch((touches.data?.[0] as Touch) ?? null);
+    const lt = (touches.data?.[0] as Touch) ?? null;
+    setLastTouch(lt && Date.now() - new Date(lt.created_at).getTime() < 36 * 3600 * 1000 ? lt : null);
     setOpenReqs((reqs.data as Req[]) ?? []);
     setPendingReact((care.data as Care[]) ?? []);
     setPetTasks(((tasks.data as Task[]) ?? []).filter((x) => x.is_pet_task));
@@ -158,54 +169,153 @@ export default function Nos() {
     setPetTasks((p) => p.map((x) => (x.id === t.id ? { ...x, last_done_at: new Date().toISOString() } : x)));
   }
 
+  async function petHealthDone(petId: string, key: (typeof HEALTH)[number]["key"], every: number) {
+    await sb().from("pets").update({ [key]: addDays(today, every) }).eq("id", petId);
+    await refresh();
+    toast.show("Anotado. Próxima já agendada");
+  }
+
   const myMood = mine?.mood ?? null;
   const theirMood = moodValue(theirs);
   const toMe = openReqs.filter((r) => r.to_user === me.user_id);
   const fromMe = openReqs.filter((r) => r.from_user === me.user_id);
-  const doneToday = (t: Task) => t.last_done_at && todayIn(me.timezone, new Date(t.last_done_at)) === today;
+  const doneToday = (t: Task) => !!t.last_done_at && todayIn(me.timezone, new Date(t.last_done_at)) === today;
   const petAlerts = pets.flatMap((p) =>
-    ([["vaccine_due", "vacina"], ["dewormer_due", "vermífugo"], ["flea_due", "antipulgas"]] as const)
-      .filter(([k]) => p[k] && p[k]! <= addDays(today, 7))
-      .map(([k, l]) => `${p.name}: ${l} ${p[k]! < today ? "atrasado" : "em " + fmtDay(p[k]!)}`),
+    HEALTH.filter((h) => p[h.key] && p[h.key]! <= addDays(today, 7)).map((h) => ({ pet: p, h, date: p[h.key]! })),
   );
+  const who = partner?.name?.split(" ")[0] || "seu amor";
+  const ela = partner?.role === "her" ? "ela" : "ele";
   const partnerHard = theirMood != null && theirMood <= 2;
-  const showPhase = herPred && (me.role === "her" || (partner?.role === "her" && partner?.contraception));
+  const recentTouch = lastTouch;
+  const partnerStatus = !partner ? "ainda não entrou" : partner.is_paused ? "compartilhamento pausado" : theirs?.mood ? MOOD_LABEL[theirs.mood] : theirs?.mood_simple ? MOOD_SIMPLE_LABEL[theirs.mood_simple] : "sem check-in";
+  const wantWord = (w: string) => (w === "casa" ? "ficar em casa" : w === "espaco" ? "espaço" : w);
+  const herDay = me.role === "her" ? myDay : null;
+  const partnerPhase = me.role === "him" && herPred ? PHASES[herPred.phase].label : null;
+
+  const now: React.ReactNode[] = [
+    ...toMe.map((r) => (
+      <NowCard key={"r" + r.id} bg="var(--sky)" icon={<IconGift size={18} />} kicker={r.type === "espaco" ? "aviso" : `pedido de ${who}`} title={r.type === "espaco" ? `Hoje ${ela} pediu espaço` : requestLabel(r.type, partner?.role ?? "her", r.custom_text)} testid="open-request">
+        <button className="btn w-full" onClick={() => done(r)} data-testid="request-done"><IconCheck size={20} /> {r.type === "espaco" ? "Entendido" : "Feito"}</button>
+      </NowCard>
+    )),
+    ...pendingReact.map((c) => (
+      <NowCard key={"c" + c.id} bg="var(--peach)" icon={<IconHeart size={18} />} kicker={`${who} fez por você`} title={c.description}>
+        <div className="grid grid-cols-3 gap-2">
+          {REACTIONS.map((r) => <button key={r.id} className="min-h-[44px] rounded-2xl bg-[var(--card)] px-2 text-sm font-bold" onClick={() => react(c, r.id)}>{r.label}</button>)}
+        </div>
+      </NowCard>
+    )),
+    recentTouch && (
+      <NowCard key="touch" bg="var(--blush)" icon={<IconChat size={18} />} kicker={`recado de ${who}`} title={touchLabel(recentTouch.kind, recentTouch.custom_text)} testid="last-touch">
+        <button className="btn w-full" onClick={() => setSheet("touch")}>Responder</button>
+      </NowCard>
+    ),
+    herDay && (
+      <NowCard key="guide" bg="var(--mint)" icon={<IconSun size={18} />} kicker={`seu ciclo · dia ${herDay.day}`} title={herDay.stage} testid="day-guide-card">
+        <p className="mb-3 line-clamp-2 text-sm opacity-80">{guideFor(herDay.phase, herDay.stage).headline}</p>
+        <Link href="/hoje" className="btn w-full">Ver meu dia</Link>
+      </NowCard>
+    ),
+    partnerHard && partner && (
+      <NowCard key="tip" bg="var(--lavender)" icon={<IconSpark size={18} />} kicker={`${who} hoje`} title={theirs?.self_esteem_low ? PARTNER_TIP.self_esteem : partner.role === "her" ? PARTNER_TIP.sad : PARTNER_TIP.him_low} />
+    ),
+    ...cards.map((c, k) => (
+      <NowCard key={"s" + k} bg={["var(--butter)", "var(--mint)", "var(--peach)"][k % 3]} icon={<IconSpark size={18} />} kicker={`ideia pra ${who} · ${c.slot === "casa" ? "em casa" : c.slot === "gesto" ? "gesto" : "fora"}`} title={c.title} testid="suggestion">
+        {c.why && <p className="mb-3 line-clamp-1 text-sm opacity-70">{c.why}</p>}
+        <button className="btn w-full" onClick={() => didIt(c)}>Fiz isso</button>
+      </NowCard>
+    )),
+    ...petAlerts.map(({ pet, h, date }) => (
+      <NowCard key={"p" + pet.id + h.key} bg="var(--blush)" icon={<IconPaw size={18} />} kicker={pet.name} title={`${h.label} ${date < today ? "atrasado" : date === today ? "hoje" : "em " + fmtDay(date)}`}>
+        <button className="btn w-full" onClick={() => petHealthDone(pet.id, h.key, h.every)}>Fiz hoje</button>
+      </NowCard>
+    )),
+    <DailyQuestion key="q" />,
+    (deckLeft > 0 || plan.length > 0) && (
+      <NowCard key="roles" bg="var(--lavender)" icon={<IconCards size={18} />} kicker="rolês da semana" title={plan.length ? `Deu match: ${plan.map((p) => p.title).join(", ")}` : `${deckLeft} ${deckLeft === 1 ? "carta esperando" : "cartas esperando"} você`}>
+        <Link href="/roles" className="btn w-full">{deckLeft ? "Jogar" : "Ver"}</Link>
+      </NowCard>
+    ),
+    ...fromMe.slice(0, 2).map((r) => (
+      <NowCard key={"f" + r.id} bg="var(--chip)" icon={<IconGift size={18} />} kicker="você pediu" title={requestLabel(r.type, me.role, r.custom_text)}>
+        <p className="text-sm opacity-60">esperando {who}</p>
+      </NowCard>
+    )),
+  ].filter(Boolean);
 
   return (
-    <main className="flex flex-col gap-5 px-6">
-      <header className="safe-top flex items-end justify-between pt-2">
-        <div>
-          <Logo size={64} />
-          <h1 className="mt-1 text-[34px] font-extrabold leading-tight tracking-tight">Nós</h1>
-          <p className="text-sm text-[var(--muted)]">{fmtDay(today, { weekday: "long", day: "numeric", month: "long" })}</p>
+    <main className="flex flex-col gap-6 px-6">
+      <header className="safe-top flex items-center justify-between pt-1">
+        <div className="flex items-center gap-3">
+          <Logo size={44} />
+          <div>
+            <h1 className="text-[26px] font-extrabold leading-none tracking-tight">Nós</h1>
+            <p className="text-xs text-[var(--muted)]">{fmtDay(today, { weekday: "long", day: "numeric", month: "short" })}</p>
+          </div>
         </div>
-        <button onClick={togglePause} className={`btn ${share?.paused_at ? "" : "btn-ghost"} min-h-[44px] px-4 text-sm`} data-testid="pause-toggle" aria-pressed={!!share?.paused_at}>
-          {share?.paused_at ? <><IconPlay size={20} /> retomar</> : <><IconPause size={20} /> pausar</>}
+        <button onClick={togglePause} className={`grid h-11 w-11 place-items-center rounded-full ${share?.paused_at ? "bg-[var(--accent)] text-[var(--accent-ink)]" : "bg-[var(--chip)]"}`} data-testid="pause-toggle" aria-pressed={!!share?.paused_at} aria-label={share?.paused_at ? "Retomar compartilhamento" : "Pausar compartilhamento"}>
+          {share?.paused_at ? <IconPlay size={22} /> : <IconPause size={22} />}
         </button>
       </header>
-      {share?.paused_at && <p className="inner rounded-2xl bg-[var(--chip)] p-3 text-center text-sm">Seu compartilhamento está pausado. {partner?.name || "Seu amor"} não vê seu humor nem seu ciclo.</p>}
+      {share?.paused_at && <p className="-mt-3 self-center rounded-full bg-[var(--chip)] px-4 py-1.5 text-xs font-semibold">compartilhamento pausado</p>}
 
-      {/* rostos do dia */}
-      <section className="card grid grid-cols-2 gap-2 p-6 text-center">
-        <Link href="/checkin" className="flex flex-col items-center gap-1" data-testid="my-face">
-          {myMood ? <Face mood={myMood} size={84} /> : <EmptyFace size={84} />}
-          <span className="font-bold">Você</span>
-          <span className="text-sm text-[var(--muted)]">{myMood ? MOOD_LABEL[myMood] : "fazer check-in"}</span>
-        </Link>
-        <div className="flex flex-col items-center gap-1" data-testid="partner-face">
-          {!partner ? <EmptyFace size={84} /> : theirMood ? <Face mood={theirMood} size={84} /> : <EmptyFace size={84} />}
-          <span className="font-bold">{partner?.name || "Seu amor"}</span>
-          <span className="text-sm text-[var(--muted)]">
-            {!partner ? "ainda não entrou" : partner.is_paused ? "compartilhamento pausado" : theirs?.mood ? MOOD_LABEL[theirs.mood] : theirs?.mood_simple ? MOOD_SIMPLE_LABEL[theirs.mood_simple] : "sem check-in hoje"}
-          </span>
+      {/* a sala: os dois e os gatos */}
+      <section className="rounded-[32px] px-5 pb-3 pt-6" style={{ background: "linear-gradient(180deg, var(--card) 0%, var(--mint) 100%)", boxShadow: "var(--shadow)" }}>
+        <div className="grid grid-cols-2 text-center">
+          <Link href="/checkin" className="relative flex flex-col items-center gap-1.5" data-testid="my-face" aria-label="Fazer check-in">
+            {myMood ? <Face mood={myMood} size={92} /> : <EmptyFace size={92} />}
+            {!myMood && <span className="absolute right-[22%] top-0 grid h-7 w-7 place-items-center rounded-full bg-[var(--accent)] text-lg font-black text-[var(--accent-ink)]">+</span>}
+            <span className="text-sm font-bold">Você</span>
+          </Link>
+          <div className="flex flex-col items-center gap-1.5" data-testid="partner-face">
+            {partner && theirMood ? <Face mood={theirMood} size={92} /> : <EmptyFace size={92} />}
+            <span className="text-sm font-bold">{who}</span>
+            <span className="sr-only">{partnerStatus}</span>
+            <span className="-mt-1 text-xs text-[var(--muted)]" aria-hidden>{partner?.is_paused ? "pausado" : !theirMood ? partnerStatus : ""}</span>
+          </div>
         </div>
-        {theirs?.wants?.length ? <p className="col-span-2 text-sm">hoje {partner?.role === "her" ? "ela" : "ele"} quer: <b>{theirs.wants.map((w) => (w === "casa" ? "ficar em casa" : w === "espaco" ? "espaço" : w)).join(", ")}</b></p> : null}
-        {showPhase && herPred && (
-          <p className="col-span-2 text-xs text-[var(--muted)]" data-testid="phase">
-            {me.role === "her" ? "seu ciclo" : `ciclo de ${herName}`}: dia {herPred.day} · {PHASES[herPred.phase].label.toLowerCase()}
-          </p>
-        )}
+        {(theirs?.wants?.length || partnerPhase) ? (
+          <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+            {theirs?.wants?.map((w) => <span key={w} className="rounded-full bg-[var(--card)] px-3 py-1 text-xs font-bold">quer {wantWord(w)}</span>)}
+            {partnerPhase && <span className="rounded-full bg-[var(--card)] px-3 py-1 text-xs font-semibold opacity-70" data-testid="phase">{partnerPhase.toLowerCase()}</span>}
+          </div>
+        ) : null}
+        <div className="-mx-2 mt-1"><Cats mood={catMoodFor(myMood, theirMood)} names={[pets[0]?.name, pets[1]?.name]} /></div>
       </section>
+
+      {/* atalhos */}
+      <nav className="grid grid-cols-4" aria-label="Atalhos">
+        <button className="round-btn" onClick={() => setSheet("touch")} data-testid="dock-touch"><span style={{ background: "var(--peach)" }}><IconChat size={28} /></span><span>Recado</span></button>
+        <button className="round-btn" onClick={() => setSheet("request")} data-testid="dock-request"><span style={{ background: "var(--sky)" }}><IconGift size={28} /></span><span>Pedir</span></button>
+        <Link className="round-btn" href="/cofre" data-testid="open-vault"><span style={{ background: "var(--lavender)" }}><IconVault size={28} /></span><span>Cofre</span></Link>
+        <Link className="round-btn relative" href="/roles"><span style={{ background: "var(--butter)" }}><IconCards size={28} /></span><span>Rolês</span>{deckLeft > 0 && <b className="absolute right-[14%] top-0 grid h-6 min-w-6 place-items-center rounded-full bg-[var(--accent)] px-1.5 text-xs text-[var(--accent-ink)]">{deckLeft}</b>}</Link>
+      </nav>
+
+      {/* agora */}
+      <section>
+        <h2 className="mb-3 text-xl font-extrabold tracking-tight">Agora</h2>
+        <Carousel testid="now">{now}</Carousel>
+      </section>
+
+      {/* gatos: 1 toque */}
+      {petTasks.length > 0 && (
+        <section>
+          <h2 className="mb-3 text-xl font-extrabold tracking-tight">Os gatos hoje</h2>
+          <div className="no-scrollbar -mx-6 flex gap-2 overflow-x-auto px-6">
+            {petTasks.map((t) => (
+              <button key={t.id} onClick={() => petDone(t)} aria-pressed={doneToday(t)}
+                className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-3 text-sm font-bold transition-colors ${doneToday(t) ? "bg-[var(--accent)] text-[var(--accent-ink)]" : "bg-[var(--card)] shadow-[var(--shadow)]"}`}>
+                {doneToday(t) ? <IconCheck size={18} /> : <IconPaw size={18} />} {t.task}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <div className="flex justify-center gap-6 pb-2 text-sm font-semibold text-[var(--muted)]">
+        <Link href="/cuidado" className="flex items-center gap-1.5"><IconBook2 size={18} /> Diário</Link>
+        <Link href="/retrospectiva" className="flex items-center gap-1.5"><IconChart size={18} /> Mês</Link>
+      </div>
 
       {incoming && (
         <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center" aria-live="assertive" data-testid="incoming-touch">
@@ -216,87 +326,16 @@ export default function Nos() {
         </div>
       )}
 
-      {myDay && <DayGuideCard info={myDay} />}
-
-      <Cats mood={catMoodFor(myMood, theirMood)} names={[pets[0]?.name, pets[1]?.name]} />
-
-      {/* carinhos */}
-      <Section title="Mandar um recado" tone="peach">
-          <TouchPanel phase={herPred?.phase ?? null} partnerMood={theirs ? { mood: theirs.mood, moodSimple: theirs.mood_simple, wants: theirs.wants, selfEsteemLow: theirs.self_esteem_low } : null} onSent={toast.show} />
-        {lastTouch && <p className="mt-3 text-sm text-[var(--muted)]" data-testid="last-touch">Último carinho recebido: <b>{touchLabel(lastTouch.kind, lastTouch.custom_text)}</b> · {new Date(lastTouch.created_at).toLocaleString("pt-BR", { weekday: "short", hour: "2-digit", minute: "2-digit" })}</p>}
-      </Section>
-
-      {/* pedidos abertos */}
-      {(toMe.length > 0 || fromMe.length > 0) && (
-        <Section tone="sky" title="Pedidos abertos" action={<Link href="/pedidos" className="text-sm underline">ver todos</Link>}>
-          <ul className="flex flex-col gap-2">
-            {toMe.map((r) => (
-              <li key={r.id} className="flex items-center justify-between gap-2 inner rounded-2xl bg-[var(--chip)] p-3" data-testid="open-request">
-                <span><b>{requestLabel(r.type, partner?.role ?? "her", r.custom_text)}</b><br /><span className="text-xs text-[var(--muted)]">{r.type === "espaco" ? `hoje ${partner?.role === "her" ? "ela" : "ele"} pediu espaço` : `de ${partner?.name || "seu amor"}`}</span></span>
-                <button className="btn min-h-[44px] px-4" onClick={() => done(r)} data-testid="request-done"><IconCheck size={20} /> feito</button>
-              </li>
-            ))}
-            {fromMe.map((r) => (
-              <li key={r.id} className="rounded-2xl border border-[var(--line)] p-3 text-sm">Você pediu: <b>{requestLabel(r.type, me.role, r.custom_text)}</b></li>
-            ))}
-          </ul>
-        </Section>
-      )}
-
-      {/* reações */}
-      {pendingReact.map((c) => (
-        <Section key={c.id} title={`${partner?.name || "Seu amor"} fez por você`}>
-          <p className="mb-3">{c.description}</p>
-          <div className="flex flex-wrap gap-2">
-            {REACTIONS.map((r) => <button key={r.id} className="chip" onClick={() => react(c, r.id)}>{r.label}</button>)}
-          </div>
-        </Section>
-      ))}
-
-      {/* sugestões */}
-      {partner && cards.length > 0 && (
-        <Section tone="mint" title={`Ideias pra ${partner.name || (partner.role === "her" ? "ela" : "ele")}`}>
-          {partnerHard && <p className="mb-3 text-sm text-[var(--muted)]">{partner.role === "her" ? PARTNER_TIP.sad : PARTNER_TIP.him_low}</p>}
-          {theirs?.self_esteem_low && <p className="mb-3 text-sm font-semibold">{PARTNER_TIP.self_esteem}</p>}
-          <ul className="flex flex-col gap-3">
-            {cards.map((c, k) => (
-              <li key={k} className="inner rounded-2xl bg-[var(--chip)] p-3" data-testid="suggestion">
-                <p className="text-xs font-bold uppercase tracking-wide text-[var(--muted)]">{c.slot === "casa" ? "em casa" : c.slot === "gesto" ? "gesto pequeno" : "programa fora"}</p>
-                <p className="mt-0.5 font-bold">{c.title}</p>
-                {c.why && <p className="text-sm text-[var(--muted)]">porque {c.why}</p>}
-                <button className="mt-2 text-sm font-bold text-[var(--accent-text)]" onClick={() => didIt(c)}>fiz isso</button>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
-
-      {/* plano da semana */}
-      <Section tone="lavender" title="Plano da semana" action={<Link href="/roles" className="text-sm underline">rolês</Link>}>
-        {plan.length ? <ul className="list-disc pl-5">{plan.map((p) => <li key={p.id}>{p.title}</li>)}</ul> : <p className="text-sm text-[var(--muted)]">Na quinta à noite chegam ideias de rolê pro fim de semana. O que os dois aprovarem aparece aqui.</p>}
-      </Section>
-
-      <DailyQuestion />
-
-      {/* gatos */}
-      {(petTasks.length > 0 || petAlerts.length > 0) && (
-        <Section title="Os gatos" tone="blush">
-          {petAlerts.map((a) => <p key={a} className="inner mb-2 rounded-2xl p-3 text-sm font-semibold">{a}</p>)}
-          <div className="flex flex-wrap gap-2">
-            {petTasks.map((t) => (
-              <button key={t.id} className="chip" aria-pressed={!!doneToday(t)} onClick={() => petDone(t)}>
-                <IconPaw size={18} className="mr-1" /> {t.task}{doneToday(t) ? " · feito" : ""}
-              </button>
-            ))}
-          </div>
-        </Section>
-      )}
-
-      <div className="grid grid-cols-2 gap-3">
-        <Link href="/cofre" className="btn btn-soft" data-testid="open-vault"><IconVault size={22} /> Cofre</Link>
-        <Link href="/cuidado" className="btn btn-soft"><IconSpark size={22} /> Diário</Link>
-      </div>
-      <Link href="/retrospectiva" className="pb-2 text-center text-sm text-[var(--muted)] underline">Retrospectiva do mês</Link>
+      <Sheet open={sheet === "touch"} onClose={() => setSheet(null)} title={`Recado pra ${who}`}>
+        <div className="max-h-[68dvh] overflow-y-auto pb-1">
+          <TouchPanel phase={herPred?.phase ?? null} partnerMood={theirs ? { mood: theirs.mood, moodSimple: theirs.mood_simple, wants: theirs.wants, selfEsteemLow: theirs.self_esteem_low } : null} onSent={(m) => { toast.show(m); setSheet(null); }} />
+        </div>
+      </Sheet>
+      <Sheet open={sheet === "request"} onClose={() => setSheet(null)} title={`Pedir pra ${who}`}>
+        <div className="max-h-[68dvh] overflow-y-auto pb-1">
+          <RequestPanel onSent={(m) => { toast.show(m); setSheet(null); load(); }} />
+        </div>
+      </Sheet>
       <Toast text={toast.text} />
     </main>
   );

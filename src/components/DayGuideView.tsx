@@ -4,7 +4,8 @@ import { fmtDay } from "@/lib/dates";
 import { adjustTraining, contraceptionNote, guideFor, LEVEL_LABEL, type DayInfo } from "@/lib/cycle-guide";
 import type { Contraception } from "@/lib/cycle";
 import type { DailyLog } from "@/lib/data";
-import { Section } from "./ui";
+import { Stories, type Story } from "./Stories";
+import { IconBolt, IconChat, IconHeart, IconLeaf, IconSun } from "./Icons";
 
 const LEVEL_TONE = { leve: "var(--sky)", moderado: "var(--butter)", intenso: "var(--peach)" } as const;
 
@@ -21,7 +22,7 @@ export function DayGuideCard({ info }: { info: DayInfo }) {
   );
 }
 
-/** Guia completo: sentimentos, trabalho, autocuidado e treino. */
+/** Guia completo em stories: hoje, sentir, trabalho, cuidar e treino. */
 export function DayGuideFull({ info, log, trainsDaily, contraception, pattern }: {
   info: DayInfo;
   log: DailyLog | null;
@@ -33,39 +34,18 @@ export function DayGuideFull({ info, log, trainsDaily, contraception, pattern }:
   const t: ReturnType<typeof adjustTraining> = info.predicted ? g.training : adjustTraining(g, log);
   const inPattern = pattern && info.day >= pattern.from && info.day <= pattern.to;
   const note = contraceptionNote(contraception);
-  return (
-    <div className="flex flex-col gap-5">
-      <section className="card p-6">
-        <p className="label">{info.predicted ? "Previsão para " : ""}{fmtDay(info.date, { weekday: "long", day: "numeric", month: "long" })} · dia {info.day}</p>
-        <h2 className="mt-1 text-2xl font-extrabold tracking-tight" data-testid="guide-stage">{info.stage}</h2>
-        <p className="mt-2 leading-relaxed">{g.headline}</p>
-        {inPattern && <p className="inner mt-3 rounded-2xl bg-[var(--chip)] p-3 text-sm">Nos seus últimos ciclos, os dias {pattern!.from}-{pattern!.to} foram os mais difíceis. Pegue leve consigo.</p>}
-        {note && <p className="mt-3 text-sm text-[var(--muted)]">{note}</p>}
-      </section>
-
-      <Section title="Como você pode se sentir" tone="lavender">
-        <ul className="flex flex-col gap-2">{g.feel.map((x) => <li key={x} className="inner rounded-2xl p-3">{x}</li>)}</ul>
-      </Section>
-
-      <Section title="Trabalho e reuniões" tone="sky">
-        <ul className="flex flex-col gap-2">{g.work.map((x) => <li key={x} className="inner rounded-2xl p-3">{x}</li>)}</ul>
-      </Section>
-
-      <Section title="Cuide de você" tone="peach">
-        <ul className="flex flex-col gap-2">{g.care.map((x) => <li key={x} className="inner rounded-2xl p-3">{x}</li>)}</ul>
-      </Section>
-
-      {trainsDaily && (
-        <section className="tone-card p-5" style={{ background: LEVEL_TONE[t.level] }} data-testid="training">
-          <p className="label">Treino de {info.predicted ? "nesse dia" : "hoje"} · {LEVEL_LABEL[t.level]}</p>
-          <p className="mt-1 text-lg font-bold">{t.title}</p>
-          {t.reason ? <p className="text-sm">porque {t.reason}</p> : null}
-          <ul className="mt-3 flex flex-col gap-2">{t.ideas.map((x) => <li key={x} className="inner rounded-2xl p-3">{x}</li>)}</ul>
-          <p className="mt-3 text-xs">O treino continua; o que muda é a intensidade. Se algo doer de verdade, escute o corpo.</p>
-        </section>
-      )}
-
-      <p className="text-center text-xs text-[var(--muted)]">Tendências gerais do ciclo. Cada corpo é um, e o seu check-in vale mais que a fase. O Elo não é dispositivo médico.</p>
-    </div>
-  );
+  const when = info.predicted ? fmtDay(info.date, { weekday: "short", day: "numeric", month: "short" }) : "hoje";
+  const slides: Story[] = [
+    {
+      bg: "var(--mint)", icon: <IconSun size={18} />, kicker: `${when} · dia ${info.day}`, testid: "guide-stage", deco: <IconSun size={110} />,
+      big: info.stage,
+      small: [g.headline, ...(inPattern ? [`Nos seus ciclos, os dias ${pattern!.from}-${pattern!.to} costumam pesar mais`] : []), ...(note ? [note] : [])],
+    },
+    { bg: "var(--lavender)", icon: <IconHeart size={18} />, kicker: "como você pode se sentir", deco: <IconHeart size={110} />, big: g.feel[0], small: g.feel.slice(1) },
+    { bg: "var(--sky)", icon: <IconChat size={18} />, kicker: "trabalho e reuniões", deco: <IconChat size={110} />, big: g.work[0], small: g.work.slice(1) },
+    { bg: "var(--peach)", icon: <IconLeaf size={18} />, kicker: "cuide de você", deco: <IconLeaf size={110} />, big: g.care[0], small: g.care.slice(1) },
+    ...(trainsDaily ? [{ bg: LEVEL_TONE[t.level], icon: <IconBolt size={18} />, kicker: `treino · ${LEVEL_LABEL[t.level]}`, deco: <IconBolt size={110} />, big: t.title, small: [...t.ideas, ...(t.reason ? [`porque ${t.reason}`] : [])], testid: "training" } as Story] : []),
+  ];
+  slides[slides.length - 1].footer = <p className="text-xs opacity-60">Tendências do ciclo; cada corpo é um, e o seu check-in vale mais. O treino continua, só muda a intensidade.</p>;
+  return <Stories slides={slides} />;
 }

@@ -120,28 +120,40 @@ export default function Calendario() {
       <Header title="Calendário" />
       <div className="flex flex-col gap-5 px-6">
         {pred && (
-          <Section title={herLabel}>
-            <p className="text-lg"><b>Dia {pred.day}</b> · {PHASES[pred.phase].label}</p>
-            <p className="text-sm text-[var(--muted)]">{PHASES[pred.phase].trend}</p>
-            {contraception === "hormonal_pill" ? (
-              <p className="mt-2 text-sm">Com pílula não há fase ovulatória. O check-in do dia é o melhor guia.</p>
-            ) : (
-              <p className="mt-2 text-sm">
-                Próxima menstruação: {pred.irregular ? "entre " : ""}<b>{fmtDay(pred.nextRange[0])}</b> e <b>{fmtDay(pred.nextRange[1])}</b>
-                {pred.irregular && " (ciclo irregular, previsão mais solta)"}
-                {pred.ovulation && <><br />Ovulação estimada: {fmtDay(pred.ovulation)}</>}
-              </p>
-            )}
-            {pred.late && <p className="mt-2 text-sm text-[var(--muted)]">Passou da faixa prevista. Ciclos variam; se te preocupar, vale falar com a ginecologista.</p>}
-            {pattern && <p className="mt-2 inner rounded-2xl bg-[var(--chip)] p-3 text-sm">Nos últimos ciclos, os dias {pattern.from}-{pattern.to} foram os mais difíceis.</p>}
-            {isHer && <Link href="/hoje" className="btn btn-soft mt-3 w-full" data-testid="open-guide">Guia de hoje</Link>}
+          <section className="rounded-[32px] p-6" style={{ background: "linear-gradient(180deg, var(--card), var(--mint))", boxShadow: "var(--shadow)" }}>
+            <div className="flex items-center gap-5">
+              <div className="relative h-28 w-28 shrink-0">
+                <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
+                  <circle cx="50" cy="50" r="42" fill="none" stroke="var(--line)" strokeWidth="10" />
+                  <circle cx="50" cy="50" r="42" fill="none" stroke="var(--accent)" strokeWidth="10" strokeLinecap="round"
+                    strokeDasharray={`${Math.min(1, pred.day / pred.stats.length) * 263.9} 263.9`} />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">dia</span>
+                  <span className="text-4xl font-black leading-none tracking-tight">{pred.day}</span>
+                </div>
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">{herLabel}</p>
+                <p className="text-2xl font-extrabold leading-tight tracking-tight">{PHASES[pred.phase].label}</p>
+                <p className="mt-1 text-sm text-[var(--muted)]">{PHASES[pred.phase].trend}</p>
+              </div>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2 text-xs font-bold">
+              {contraception !== "hormonal_pill" && <span className="rounded-full bg-[var(--card)] px-3 py-1.5">próxima: {fmtDay(pred.nextRange[0])} – {fmtDay(pred.nextRange[1])}</span>}
+              {pred.ovulation && <span className="rounded-full bg-[var(--card)] px-3 py-1.5">ovulação ~{fmtDay(pred.ovulation)}</span>}
+              {pred.irregular && <span className="rounded-full bg-[var(--card)] px-3 py-1.5">ciclo irregular</span>}
+              {pred.late && <span className="rounded-full bg-[var(--blush)] px-3 py-1.5">passou da previsão</span>}
+              {pattern && <span className="rounded-full bg-[var(--lavender)] px-3 py-1.5">seus dias + difíceis: {pattern.from}-{pattern.to}</span>}
+            </div>
             {isHer && (
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <button className="btn" onClick={() => { setMarkDate(today); setMark("start"); }} data-testid="period-start">Desceu</button>
-                <button className="btn btn-soft" onClick={() => { setMarkDate(today); setMark("end"); }} data-testid="period-end">Acabou</button>
+              <div className="mt-5 grid grid-cols-3 gap-2 whitespace-nowrap text-[15px]">
+                <button className="btn px-2" onClick={() => { setMarkDate(today); setMark("start"); }} data-testid="period-start">Desceu</button>
+                <button className="btn btn-white px-2" onClick={() => { setMarkDate(today); setMark("end"); }} data-testid="period-end">Acabou</button>
+                <Link href="/hoje" className="btn btn-white px-2" data-testid="open-guide">Meu dia</Link>
               </div>
             )}
-          </Section>
+          </section>
         )}
         {!pred && isHer && (
           <Section title="Seu ciclo">

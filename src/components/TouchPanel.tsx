@@ -58,6 +58,8 @@ export function TouchPanel({ phase, partnerMood, onSent }: { phase?: string | nu
       onCreate={(t, save) => send(t, save)}
       onRemove={remove}
       placeholder="Escrever um recado"
+      variant="tiles"
+      initial={7}
     />
   );
 }
