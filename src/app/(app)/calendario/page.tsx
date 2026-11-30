@@ -7,6 +7,9 @@ import { addDays, diffDays, personalPattern, predict, radar, PHASES, type CycleR
 import { myCycles, myLogs, partnerCycles, partnerLogs, moodValue } from "@/lib/data";
 import { Face } from "@/components/Face";
 import { Header, Section, Toast } from "@/components/ui";
+import { Sheet } from "@/components/Sheet";
+import Link from "next/link";
+import { dayInfo, guideFor } from "@/lib/cycle-guide";
 import { useToast } from "@/components/useToast";
 
 type Cyc = CycleRow & { id?: string };
@@ -19,6 +22,8 @@ export default function Calendario() {
   const [moods, setMoods] = useState<Record<string, number>>({});
   const [month, setMonth] = useState(today.slice(0, 7));
   const [sel, setSel] = useState<string | null>(null);
+  const [mark, setMark] = useState<"start" | "end" | null>(null);
+  const [markDate, setMarkDate] = useState(today);
   const [mirror, setMirror] = useState(false);
   const toast = useToast();
   const contraception = isHer ? me!.contraception : partner?.contraception ?? null;
@@ -58,17 +63,30 @@ export default function Calendario() {
   }
 
   async function started(date: string) {
+    if (date > today) { toast.show("Só dá pra marcar hoje ou um dia que já passou"); return; }
     const { error } = await sb().from("cycles").upsert({ user_id: me!.user_id, start_date: date }, { onConflict: "user_id,start_date" });
-    toast.show(error ? "Não deu pra salvar" : "Anotado: desceu");
-    setSel(null);
+    if (error) { toast.show("Não deu pra salvar"); return; }
+    // um fim registrado depois deste novo início estava errado: limpa
+    const prev = [...cycles].reverse().find((c) => c.start_date < date);
+    if (prev?.id && prev.end_date && prev.end_date >= date) await sb().from("cycles").update({ end_date: null }).eq("id", prev.id);
+    const gap = prev ? diffDays(date, prev.start_date) : null;
+    toast.show(gap != null && gap < 21 ? `Anotado. O início anterior (${fmtDay(prev!.start_date)}) ficou a ${gap} dias; se estava errado, apague em Seus registros.` : `Anotado: desceu em ${fmtDay(date)}`);
+    setSel(null); setMark(null);
     load();
   }
   async function ended(date: string) {
+    if (date > today) { toast.show("Só dá pra marcar hoje ou um dia que já passou"); return; }
     const cur = [...cycles].reverse().find((c) => c.start_date <= date);
     if (!cur?.id) { toast.show("Marque primeiro quando desceu"); return; }
+    const len = diffDays(date, cur.start_date);
+    if (len > 14) { toast.show(`Esse fim está a ${len} dias do início (${fmtDay(cur.start_date)}). Marque primeiro quando desceu.`); return; }
     await sb().from("cycles").update({ end_date: date }).eq("id", cur.id);
-    toast.show("Anotado: acabou");
-    setSel(null);
+    toast.show(`Anotado: acabou em ${fmtDay(date)}`);
+    setSel(null); setMark(null);
+    load();
+  }
+  async function clearEnd(id: string) {
+    await sb().from("cycles").update({ end_date: null }).eq("id", id);
     load();
   }
   async function removeCycle(id: string) {
@@ -83,7 +101,11 @@ export default function Calendario() {
   const daysInMonth = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
   const cells: (string | null)[] = [...Array(startWd).fill(null), ...Array.from({ length: daysInMonth }, (_, k) => addDays(first, k))];
   const isPeriod = (d: string) =>
-    cycles.some((c) => d >= c.start_date && d <= (c.end_date ?? addDays(c.start_date, c.start_date === pred?.currentStart && !c.end_date ? Math.min(diffDays(today, c.start_date), 6) : 4)));
+    cycles.some((c) => {
+      const fallback = addDays(c.start_date, c.start_date === pred?.currentStart ? Math.max(0, Math.min(diffDays(today, c.start_date), 4)) : 4);
+      const end = c.end_date ?? fallback;
+      return d >= c.start_date && d <= (end < addDays(c.start_date, 9) ? end : addDays(c.start_date, 9));
+    });
   const isPredicted = (d: string) => pred && contraception !== "hormonal_pill" && d >= pred.nextRange[0] && d <= pred.nextRange[1];
   const shiftMonth = (n: number) => {
     const d = new Date(first + "T12:00:00Z");
@@ -112,10 +134,11 @@ export default function Calendario() {
             )}
             {pred.late && <p className="mt-2 text-sm text-[var(--muted)]">Passou da faixa prevista. Ciclos variam; se te preocupar, vale falar com a ginecologista.</p>}
             {pattern && <p className="mt-2 inner rounded-2xl bg-[var(--chip)] p-3 text-sm">Nos últimos ciclos, os dias {pattern.from}-{pattern.to} foram os mais difíceis.</p>}
+            {isHer && <Link href="/hoje" className="btn btn-soft mt-3 w-full" data-testid="open-guide">Guia de hoje</Link>}
             {isHer && (
               <div className="mt-3 grid grid-cols-2 gap-2">
-                <button className="btn" onClick={() => started(today)} data-testid="period-start">Desceu</button>
-                <button className="btn btn-soft" onClick={() => ended(today)}>Acabou</button>
+                <button className="btn" onClick={() => { setMarkDate(today); setMark("start"); }} data-testid="period-start">Desceu</button>
+                <button className="btn btn-soft" onClick={() => { setMarkDate(today); setMark("end"); }} data-testid="period-end">Acabou</button>
               </div>
             )}
           </Section>
@@ -123,7 +146,7 @@ export default function Calendario() {
         {!pred && isHer && (
           <Section title="Seu ciclo">
             <p className="text-sm text-[var(--muted)]">Toque em “Desceu” no dia em que começar. O resto o Elo calcula.</p>
-            <button className="btn mt-3 w-full" onClick={() => started(today)}>Desceu hoje</button>
+            <button className="btn mt-3 w-full" onClick={() => { setMarkDate(today); setMark("start"); }}>Marcar quando desceu</button>
           </Section>
         )}
 
@@ -147,7 +170,7 @@ export default function Calendario() {
           <div className="mt-1 grid grid-cols-7 gap-1">
             {cells.map((d, k) =>
               d ? (
-                <button key={d} disabled={!isHer} onClick={() => setSel(d)}
+                <button key={d} disabled={!isHer} onClick={() => setSel(d)} data-testid={`day-${d}`} aria-label={fmtDay(d, { day: "numeric", month: "long" })}
                   className={`relative flex aspect-square flex-col items-center justify-center rounded-xl text-sm ${d === today ? "ring-2 ring-[var(--accent)]" : ""}`}
                   style={{ background: isPeriod(d) ? "var(--blush)" : isPredicted(d) ? "repeating-linear-gradient(45deg,var(--chip),var(--chip) 4px,transparent 4px,transparent 8px)" : "transparent" }}>
                   {moods[d] ? <Face mood={moods[d]} size={22} /> : <span>{Number(d.slice(8))}</span>}
@@ -156,16 +179,6 @@ export default function Calendario() {
             )}
           </div>
           <p className="mt-2 text-xs text-[var(--muted)]">rosa: menstruação · listrado: previsão</p>
-          {isHer && sel && (
-            <div className="mt-3 flex flex-col gap-2 inner rounded-2xl bg-[var(--chip)] p-3">
-              <p className="font-bold">{fmtDay(sel, { weekday: "long", day: "numeric", month: "long" })}</p>
-              <div className="grid grid-cols-2 gap-2">
-                <button className="btn min-h-[44px]" onClick={() => started(sel)}>Desceu neste dia</button>
-                <button className="btn btn-soft min-h-[44px]" onClick={() => ended(sel)}>Acabou neste dia</button>
-              </div>
-              {selCycle?.id && <button className="text-sm underline" onClick={() => removeCycle(selCycle.id!)}>Apagar este início</button>}
-            </div>
-          )}
         </Section>
 
         {isHer && pred && (
@@ -175,8 +188,66 @@ export default function Calendario() {
             ) : <p className="text-sm text-[var(--muted)]">Opcional, só para você.</p>}
           </Section>
         )}
+        {isHer && cycles.length > 0 && (
+          <Section title="Seus registros">
+            <ul className="flex flex-col gap-2">
+              {[...cycles].reverse().slice(0, 8).map((c) => (
+                <li key={c.start_date} className="inner flex items-center justify-between gap-2 rounded-2xl bg-[var(--chip)] p-3 text-sm" data-testid="cycle-row">
+                  <span>
+                    <b>Desceu {fmtDay(c.start_date)}</b>
+                    {c.end_date ? <> · acabou {fmtDay(c.end_date)}</> : null}
+                    {c.length_days ? <span className="text-[var(--muted)]"> · ciclo de {c.length_days} dias</span> : null}
+                  </span>
+                  <span className="flex shrink-0 gap-3">
+                    {c.end_date && c.id && <button className="underline" onClick={() => clearEnd(c.id!)}>tirar fim</button>}
+                    {c.id && <button className="underline" onClick={() => removeCycle(c.id!)} aria-label={`Apagar início de ${fmtDay(c.start_date)}`}>apagar</button>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-[var(--muted)]">Marcou algo errado? Apague aqui e marque de novo.</p>
+          </Section>
+        )}
         <p className="pb-2 text-center text-xs text-[var(--muted)]">O Elo não é dispositivo médico nem método contraceptivo.</p>
       </div>
+      <Sheet open={!!mark} onClose={() => setMark(null)} title={mark === "start" ? "Quando desceu?" : "Quando acabou?"}>
+        <div className="flex flex-wrap gap-2">
+          {[0, 1, 2, 3].map((n) => {
+            const d = addDays(today, -n);
+            return <button key={n} className="chip" aria-pressed={markDate === d} onClick={() => setMarkDate(d)}>{n === 0 ? "hoje" : n === 1 ? "ontem" : fmtDay(d, { weekday: "short", day: "numeric" })}</button>;
+          })}
+        </div>
+        <label className="label mt-4 block" htmlFor="mark-date">Ou escolha a data</label>
+        <input id="mark-date" type="date" className="input mt-1" max={today} value={markDate} onChange={(e) => e.target.value && setMarkDate(e.target.value)} data-testid="mark-date" />
+        <button className="btn mt-5 w-full" onClick={() => (mark === "start" ? started(markDate) : ended(markDate))} data-testid="mark-save">
+          {mark === "start" ? "Desceu" : "Acabou"} em {fmtDay(markDate, { day: "numeric", month: "long" })}
+        </button>
+      </Sheet>
+
+      <Sheet open={!!sel && isHer} onClose={() => setSel(null)} title={sel ? fmtDay(sel, { weekday: "long", day: "numeric", month: "long" }) : ""}>
+        {sel && (() => {
+          const info = contraception ? dayInfo(cycles, contraception, avg, sel, today) : null;
+          return (
+            <div className="flex flex-col gap-3">
+              {info && (
+                <div className="inner rounded-2xl bg-[var(--mint)] p-4">
+                  <p className="label">{info.predicted ? "Previsão" : "Nesse dia"} · dia {info.day}</p>
+                  <p className="font-bold">{info.stage}</p>
+                  <p className="mt-1 text-sm">{guideFor(info.phase, info.stage).headline}</p>
+                  <Link href={`/hoje?d=${sel}`} className="mt-2 inline-block text-sm font-bold text-[var(--accent-text)]">ver o guia desse dia</Link>
+                </div>
+              )}
+              {sel <= today ? (
+                <div className="grid grid-cols-2 gap-2">
+                  <button className="btn" onClick={() => started(sel)} data-testid="sel-start">Desceu neste dia</button>
+                  <button className="btn btn-soft" onClick={() => ended(sel)}>Acabou neste dia</button>
+                </div>
+              ) : <p className="text-sm text-[var(--muted)]">Dias futuros servem para planejar: veja como você tende a estar, por exemplo, no dia de uma reunião importante.</p>}
+              {selCycle?.id && <button className="text-sm underline" onClick={() => removeCycle(selCycle.id!)}>Apagar este início</button>}
+            </div>
+          );
+        })()}
+      </Sheet>
       <Toast text={toast.text} />
     </main>
   );

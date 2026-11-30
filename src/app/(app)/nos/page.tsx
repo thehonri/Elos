@@ -15,6 +15,8 @@ import { IconPause, IconPlay, IconVault, IconSpark, IconCheck, IconPaw } from "@
 import { Logo, Section, Toast } from "@/components/ui";
 import { useToast } from "@/components/useToast";
 import { DailyQuestion } from "@/components/DailyQuestion";
+import { DayGuideCard } from "@/components/DayGuideView";
+import { dayInfo, type DayInfo } from "@/lib/cycle-guide";
 
 type Req = { id: string; from_user: string; to_user: string; type: string; custom_text: string | null; status: string; created_at: string };
 type Touch = { id: string; from_user: string; to_user: string; kind: string; created_at: string; seen_at: string | null };
@@ -27,6 +29,7 @@ export default function Nos() {
   const [mine, setMine] = useState<DailyLog | null>(null);
   const [theirs, setTheirs] = useState<PartnerDaily | null>(null);
   const [herPred, setHerPred] = useState<Prediction | null>(null);
+  const [myDay, setMyDay] = useState<DayInfo | null>(null);
   const [lastTouch, setLastTouch] = useState<Touch | null>(null);
   const [incoming, setIncoming] = useState<Touch | null>(null);
   const [openReqs, setOpenReqs] = useState<Req[]>([]);
@@ -59,7 +62,11 @@ export default function Nos() {
 
     // ciclo (dela: próprio; dele: só se ela compartilhar)
     let pred: Prediction | null = null;
-    if (me.role === "her") pred = predict(await myCycles(), me.contraception, me.avg_cycle_length, today);
+    if (me.role === "her") {
+      const cs = await myCycles();
+      pred = predict(cs, me.contraception, me.avg_cycle_length, today);
+      setMyDay(dayInfo(cs, me.contraception, me.avg_cycle_length, today, today));
+    }
     else if (partner?.contraception) pred = predict(await partnerCycles(), partner.contraception, partner.avg_cycle_length ?? 28, today);
     setHerPred(pred);
 
@@ -213,6 +220,8 @@ export default function Nos() {
           </div>
         </div>
       )}
+
+      {myDay && <DayGuideCard info={myDay} />}
 
       <Cats mood={catMoodFor(myMood, theirMood)} names={[pets[0]?.name, pets[1]?.name]} />
 

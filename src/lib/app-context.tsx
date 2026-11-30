@@ -14,6 +14,7 @@ export type Me = {
   avg_cycle_length: number;
   timezone: string;
   onboarded_at: string | null;
+  trains_daily: boolean;
 };
 export type Share = {
   share_phase: boolean;

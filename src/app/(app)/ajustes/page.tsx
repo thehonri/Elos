@@ -51,6 +51,10 @@ export default function Ajustes() {
     await sb().from("share_settings").update({ paused_at: share?.paused_at ? null : new Date().toISOString() }).eq("user_id", me!.user_id);
     await refresh();
   }
+  async function toggleTraining() {
+    await sb().from("profiles").update({ trains_daily: !me!.trains_daily }).eq("user_id", me!.user_id);
+    await refresh();
+  }
   async function contraception(v: string) {
     await sb().from("profiles").update({ contraception: v }).eq("user_id", me!.user_id);
     await refresh();
@@ -122,6 +126,13 @@ export default function Ajustes() {
             </div>
           </Section>
         )}
+
+        <Section title="Treino">
+          <button className="chip w-full justify-between" aria-pressed={!!me.trains_daily} onClick={toggleTraining} data-testid="trains-daily">
+            <span>Treino todo dia</span><span>{me.trains_daily ? "ligado" : "desligado"}</span>
+          </button>
+          <p className="mt-2 text-xs text-[var(--muted)]">{me.role === "her" ? "O guia do dia sugere a intensidade conforme a fase e o seu check-in. Nunca sugere pular o treino." : "Usado nas sugestões do dia."}</p>
+        </Section>
 
         <Section title="Notificações">
           <p className="mb-2 text-sm">Neste aparelho: <b>{push === "on" ? "ligadas" : push === "off" ? "desligadas" : "não suportado"}</b></p>

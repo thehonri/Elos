@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test:rls": "tsx supabase/tests/rls.test.ts",
     "test:e2e": "playwright test --trace off",
-    "db:apply": "scripts/sql.sh -f"
+    "db:apply": "scripts/sql.sh -f",
+    "test:unit": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@serwist/turbopack": "^9.5.13",
