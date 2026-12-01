@@ -45,6 +45,7 @@ export default function Nos() {
   const [petTasks, setPetTasks] = useState<Task[]>([]);
   const [plan, setPlan] = useState<{ id: string; title: string }[]>([]);
   const [deckLeft, setDeckLeft] = useState(0);
+  const [catsEating, setCatsEating] = useState(false);
   const [sheet, setSheet] = useState<null | "touch" | "request">(null);
   const toast = useToast();
   const showToast = toast.show;
@@ -81,7 +82,9 @@ export default function Nos() {
     setWaitingLetter(!!partner && (!last || Date.now() - new Date(last.created_at).getTime() > 36 * 3600 * 1000));
     setOpenReqs((reqs.data as Req[]) ?? []);
     setPendingReact((care.data as Care[]) ?? []);
-    setPetTasks(((tasks.data as Task[]) ?? []).filter((x) => x.is_pet_task));
+    const pts = ((tasks.data as Task[]) ?? []).filter((x) => x.is_pet_task);
+    setPetTasks(pts);
+    setCatsEating(pts.some((x) => /comida|ra[cç][aã]o/i.test(x.task) && x.last_done_at && Date.now() - new Date(x.last_done_at).getTime() < 20 * 60 * 1000));
     setPlan(matches.data ?? []);
 
     // ciclo (dela: próprio; dele: só se ela compartilhar)
@@ -192,6 +195,7 @@ export default function Nos() {
     toast.show("Reação enviada");
   }
   async function petDone(t: Task) {
+    if (/comida|ra[cç][aã]o/i.test(t.task)) { setCatsEating(true); setTimeout(() => setCatsEating(false), 20 * 60 * 1000); }
     await sb().from("household").update({ last_done_at: new Date().toISOString(), last_done_by: me!.user_id }).eq("id", t.id);
     setPetTasks((p) => p.map((x) => (x.id === t.id ? { ...x, last_done_at: new Date().toISOString() } : x)));
   }
@@ -314,7 +318,7 @@ export default function Nos() {
             {partnerPhase && <span className="rounded-full bg-[var(--card)] px-3 py-1 text-xs font-semibold opacity-70" data-testid="phase">{partnerPhase.toLowerCase()}</span>}
           </div>
         ) : null}
-        <div className="-mx-2 mt-1"><Cats mood={catMoodFor(myMood, theirMood)} names={[pets[0]?.name, pets[1]?.name]} /></div>
+        <div className="-mx-2 mt-1"><Cats mood={catMoodFor(myMood, theirMood)} names={[pets[0]?.name, pets[1]?.name]} eating={catsEating} /></div>
       </section>
 
       {/* atalhos */}

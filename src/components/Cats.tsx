@@ -1,208 +1,153 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { celebrate } from "@/lib/celebrate";
+import { CatLoaf, CatSide, CatSit, CatSleep, type CatKey } from "./CatArt";
 
-// Os dois gatos da casa (estilo fofinho), vivos: respiram, piscam, mexem orelha e rabo,
-// brincam, dormem e respondem ao toque.
-export type CatMood = "sleeping" | "cuddling" | "playing" | "idle";
+// Slash e Tommy na sala: o clima do casal decide a cena; tocar num gato faz ele pular e miar.
+export type CatMood = "sleeping" | "cuddling" | "playing" | "idle" | "eating";
 
-const FEATURE = "#3b2f3a";
-const PINK = "#ff9fb4";
-
-export type Palette = { fur: string; belly: string; ear: string };
-export const CAT_A: Palette = { fur: "#f7c8a5", belly: "#fde7d6", ear: "#ffb3a7" };
-export const CAT_B: Palette = { fur: "#cdc6e4", belly: "#efeaf9", ear: "#f6b8cb" };
-
-type Eyes = "open" | "happy" | "sleep";
-const fb = (origin: string): React.CSSProperties => ({ transformBox: "fill-box", transformOrigin: origin });
-
-function Face({ eyes, look = 0 }: { eyes: Eyes; look?: number }) {
-  return (
-    <g>
-      {eyes === "open" ? (
-        <g className="face-blink" style={fb("50% 50%")}>
-          <ellipse cx={-10 + look} cy={-2} rx={4.4} ry={5.4} fill={FEATURE} />
-          <ellipse cx={10 + look} cy={-2} rx={4.4} ry={5.4} fill={FEATURE} />
-          <circle cx={-8.6 + look} cy={-4.2} r={1.6} fill="#fff" />
-          <circle cx={11.4 + look} cy={-4.2} r={1.6} fill="#fff" />
-        </g>
-      ) : eyes === "happy" ? (
-        <g stroke={FEATURE} strokeWidth={2.6} strokeLinecap="round" fill="none">
-          <path d="M-14 -1 q4 -5 8 0" />
-          <path d="M6 -1 q4 -5 8 0" />
-        </g>
-      ) : (
-        <g stroke={FEATURE} strokeWidth={2.4} strokeLinecap="round" fill="none">
-          <path d="M-14 -2 q4 4 8 0" />
-          <path d="M6 -2 q4 4 8 0" />
-        </g>
-      )}
-      <ellipse cx={-17} cy={8} rx={5} ry={3} fill={PINK} opacity={0.45} />
-      <ellipse cx={17} cy={8} rx={5} ry={3} fill={PINK} opacity={0.45} />
-      <path d="M-2.4 5 h4.8 l-2.4 2.8 z" fill={PINK} stroke={PINK} strokeWidth={1.4} strokeLinejoin="round" />
-      <path d="M-4 10 q2 2.6 4 0 q2 2.6 4 0" stroke={FEATURE} strokeWidth={1.6} fill="none" strokeLinecap="round" />
-      <g stroke={FEATURE} strokeOpacity={0.3} strokeWidth={1.2} strokeLinecap="round">
-        <path d="M-13 7 L-29 5" /><path d="M-13 10 L-28 12" />
-        <path d="M13 7 L29 5" /><path d="M13 10 L28 12" />
-      </g>
-    </g>
-  );
+/** Descobre quem é quem pelo nome cadastrado (Slash/Tommy); se não achar, usa a ordem. */
+export function catKeys(names: (string | undefined)[]): { key: CatKey; name?: string }[] {
+  const out: { key: CatKey; name?: string }[] = [];
+  const pick = (re: RegExp) => names.find((n) => n && re.test(n));
+  const slash = pick(/slash/i), tommy = pick(/tommy|tomy/i);
+  if (slash || tommy) {
+    out.push({ key: "slash", name: slash ?? names.find((n) => n && n !== tommy) });
+    out.push({ key: "tommy", name: tommy ?? names.find((n) => n && n !== slash) });
+  } else {
+    out.push({ key: "slash", name: names[0] }, { key: "tommy", name: names[1] });
+  }
+  return out;
 }
 
-function Head({ p, eyes, look, tilt = 0, motion }: { p: Palette; eyes: Eyes; look?: number; tilt?: number; motion?: string }) {
-  return (
-    <g transform={`rotate(${tilt})`}>
-      <g className={motion} style={fb("50% 90%")}>
-        <g className="cat-ear" style={fb("70% 100%")}>
-          <path d="M-25 -10 L-21 -36 L-5 -22 Z" fill={p.fur} stroke={p.fur} strokeWidth={6} strokeLinejoin="round" />
-          <path d="M-20 -14 L-18 -28 L-10 -20 Z" fill={p.ear} stroke={p.ear} strokeWidth={2} strokeLinejoin="round" />
-        </g>
-        <path d="M25 -10 L21 -36 L5 -22 Z" fill={p.fur} stroke={p.fur} strokeWidth={6} strokeLinejoin="round" />
-        <path d="M20 -14 L18 -28 L10 -20 Z" fill={p.ear} stroke={p.ear} strokeWidth={2} strokeLinejoin="round" />
-        <ellipse cx={0} cy={0} rx={28} ry={25} fill={p.fur} />
-        <Face eyes={eyes} look={look} />
-      </g>
-    </g>
-  );
-}
-
-/** Sentado, de frente. Origem = chão, centro. */
-function SitCat({ p, eyes = "open", look = 0, tilt = 0, headMotion = "cat-headtilt", bodyMotion = "cat-breathe" }: { p: Palette; eyes?: Eyes; look?: number; tilt?: number; headMotion?: string; bodyMotion?: string }) {
-  return (
-    <g>
-      <path d="M20 -8 C46 -6 50 -34 36 -44" stroke={p.fur} strokeWidth={9} fill="none" strokeLinecap="round" className="cat-tail" style={fb("0% 100%")} />
-      <g className={bodyMotion} style={fb("50% 100%")}>
-        <ellipse cx={0} cy={-28} rx={25} ry={28} fill={p.fur} />
-        <ellipse cx={0} cy={-22} rx={14} ry={17} fill={p.belly} />
-      </g>
-      <ellipse cx={-9} cy={-3} rx={8} ry={5} fill={p.fur} />
-      <ellipse cx={9} cy={-3} rx={8} ry={5} fill={p.fur} />
-      <g transform="translate(0 -70)"><Head p={p} eyes={eyes} look={look} tilt={tilt} motion={headMotion} /></g>
-    </g>
-  );
-}
-
-/** Deitado enroladinho, respirando devagar. */
-function LoafCat({ p }: { p: Palette }) {
-  return (
-    <g>
-      <g className="cat-breathe-slow" style={fb("50% 100%")}>
-        <ellipse cx={8} cy={-22} rx={38} ry={22} fill={p.fur} />
-        <ellipse cx={12} cy={-14} rx={24} ry={10} fill={p.belly} opacity={0.7} />
-      </g>
-      <path d="M44 -12 C52 -2 30 4 6 2" stroke={p.fur} strokeWidth={9} fill="none" strokeLinecap="round" className="cat-tail" style={fb("100% 0%")} />
-      <g transform="translate(-22 -34) scale(.88)"><Head p={p} eyes="sleep" motion="cat-breathe-slow" /></g>
-    </g>
-  );
-}
-
-/** Agachado, dando bote no novelo (olhando para a direita). */
-function PlayCat({ p }: { p: Palette }) {
-  return (
-    <g className="cat-pounce">
-      <path d="M-30 -24 C-52 -40 -44 -66 -30 -62" stroke={p.fur} strokeWidth={9} fill="none" strokeLinecap="round" className="cat-tail" style={fb("100% 100%")} />
-      <ellipse cx={-6} cy={-24} rx={32} ry={21} fill={p.fur} />
-      <ellipse cx={-2} cy={-16} rx={20} ry={10} fill={p.belly} opacity={0.8} />
-      <ellipse cx={-26} cy={-5} rx={9} ry={5.5} fill={p.fur} />
-      <ellipse cx={10} cy={-5} rx={9} ry={5.5} fill={p.fur} />
-      <ellipse cx={34} cy={-18} rx={8} ry={5.5} fill={p.fur} className="cat-paw" style={fb("0% 50%")} />
-      <g transform="translate(22 -50)"><Head p={p} eyes="open" look={3} motion="" /></g>
-    </g>
-  );
-}
+const CAPTION: Record<CatMood, string> = {
+  idle: "de olho em vocês",
+  sleeping: "dormindo juntinhos",
+  playing: "brincando pela casa",
+  cuddling: "grudadinhos, dando apoio",
+  eating: "comendo",
+};
+const fb = (o: string): React.CSSProperties => ({ transformBox: "fill-box", transformOrigin: o });
 
 function Heart({ x, y, s = 1, delay = 0 }: { x: number; y: number; s?: number; delay?: number }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <path d="M0 6 C-8 0 -10 -5 -6 -8 C-3 -10 0 -8 0 -5 C0 -8 3 -10 6 -8 C10 -5 8 0 0 6Z" fill={PINK} className="float-up" style={{ ...fb("50% 50%"), animationDelay: `${delay}s` }} />
+      <path d="M0 6 C-8 0 -10 -5 -6 -8 C-3 -10 0 -8 0 -5 C0 -8 3 -10 6 -8 C10 -5 8 0 0 6Z" fill="#ff9fb4" className="float-up" style={{ ...fb("50% 50%"), animationDelay: `${delay}s` }} />
     </g>
   );
 }
 
-export function Cats({ mood, names }: { mood: CatMood; names?: [string?, string?] }) {
+function Bowl({ x }: { x: number }) {
+  return (
+    <g transform={`translate(${x} 160)`}>
+      <ellipse cx="0" cy="-1" rx="17" ry="3" fill="#000" opacity=".08" />
+      <path d="M-15 -11 L15 -11 L12 -1 L-12 -1 Z" fill="#f1dfc4" stroke="#d8c3a2" strokeWidth="1" />
+      <ellipse cx="0" cy="-11" rx="15" ry="3.4" fill="#a8743f" />
+      <path d="M-5 -6 c1 -2 3 -2 4 0 c1 -2 3 -2 4 0 c0 2 -4 3 -4 3 c0 0 -4 -1 -4 -3z" fill="#3b2f2a" opacity=".6" />
+    </g>
+  );
+}
+
+export function Cats({ mood, names, eating }: { mood: CatMood; names?: [string?, string?]; eating?: boolean }) {
+  const scene: CatMood = eating ? "eating" : mood;
+  const cats = catKeys(names ?? []);
   const [poked, setPoked] = useState<{ who: 0 | 1; n: number } | null>(null);
-  const caption: Record<CatMood, string> = {
-    sleeping: "dormindo juntinhos",
-    cuddling: "grudadinhos, dando apoio",
-    playing: "brincando pela casa",
-    idle: "de olho em vocês",
-  };
-  const nm = names?.filter(Boolean) as string[] | undefined;
+  const [variant, setVariant] = useState(0);
   const seq = useRef(0);
+
+  // parados, eles trocam de posição de vez em quando
+  useEffect(() => {
+    if (scene !== "idle") return;
+    const t = setInterval(() => setVariant((v) => (v + 1) % 3), 11000);
+    return () => clearInterval(t);
+  }, [scene]);
+
   function poke(who: 0 | 1, e: React.MouseEvent) {
     const n = ++seq.current;
     setPoked({ who, n });
-    celebrate(e, 6);
-    setTimeout(() => setPoked((p) => (p && p.n === n ? null : p)), 1400);
+    celebrate(e, 7);
+    setTimeout(() => setPoked((p) => (p && p.n === n ? null : p)), 1500);
   }
-  // posição de cada gato por humor
-  const pos: Record<CatMood, [number, number]> = { idle: [100, 180], cuddling: [122, 162], sleeping: [108, 176], playing: [70, 160] };
-  const [xa, xb] = pos[mood];
+  const meow = (who: 0 | 1) => poked?.who === who;
 
-  const cat = (who: 0 | 1, x: number, body: React.ReactNode, flip = false) => (
-    <g transform={`translate(${x} 140)${flip ? " scale(-1 1)" : ""}`}>
+  const slot = (who: 0 | 1, x: number, art: React.ReactNode, opts: { flip?: boolean; scale?: number; className?: string } = {}) => (
+    <g transform={`translate(${x} 160)${opts.flip ? " scale(-1 1)" : ""} scale(${opts.scale ?? 1})`}>
       <g
+        key={`${scene}-${variant}-${poked?.who === who ? poked.n : "s"}`}
         role="button"
         tabIndex={0}
-        aria-label={`Fazer carinho em ${nm?.[who] ?? (who === 0 ? "um gato" : "outro gato")}`}
+        aria-label={`Fazer carinho em ${cats[who].name ?? (cats[who].key === "slash" ? "Slash" : "Tommy")}`}
         onClick={(e) => poke(who, e)}
+        className={`${poked?.who === who ? "cat-hop" : "float-in"} ${opts.className ?? ""}`}
         style={{ cursor: "pointer", outline: "none", ...fb("50% 100%") }}
-        className={poked?.who === who ? "cat-hop" : undefined}
-        key={poked?.who === who ? poked.n : "still"}
       >
-        <g className={mood === "cuddling" || poked?.who === who ? "purr" : undefined}>{body}</g>
+        {art}
       </g>
     </g>
   );
+  const A = cats[0].key, B = cats[1].key;
+  const eyes = (who: 0 | 1, base: "open" | "happy" = "open") => (meow(who) ? "meow" : base);
 
   return (
     <figure className="flex flex-col items-center">
-      <svg viewBox="0 0 280 150" className="w-full max-w-[300px] overflow-visible" role="img" aria-label={`Gatos ${caption[mood]}`}>
-        <ellipse cx={140} cy={141} rx={120} ry={8} fill="var(--mint)" />
-        {mood === "idle" && (<>{cat(0, xa, <SitCat p={CAT_A} />)}{cat(1, xb, <SitCat p={CAT_B} look={-2} headMotion="cat-headtilt-b" />)}</>)}
-        {mood === "cuddling" && (
-          <>
-            {cat(0, xa, <g className="cat-lean-a" style={fb("50% 100%")}><SitCat p={CAT_A} eyes="happy" tilt={12} headMotion="" /></g>)}
-            {cat(1, xb, <g className="cat-lean-b" style={fb("50% 100%")}><SitCat p={CAT_B} eyes="happy" tilt={-12} headMotion="" /></g>)}
-            <Heart x={142} y={34} s={1.3} />
-            <Heart x={128} y={40} s={0.8} delay={1} />
-            <Heart x={156} y={42} s={0.9} delay={2} />
-          </>
+      <svg viewBox="0 -4 300 176" className="w-full max-w-[320px] overflow-visible" role="img" aria-label={`Gatos ${CAPTION[scene]}`}>
+        <ellipse cx={150} cy={161} rx={132} ry={9} fill="var(--mint)" />
+        {scene === "idle" && (
+          variant === 0 ? (<>{slot(0, 92, <CatSit cat={A} eyes={eyes(0)} look={1.5} />)}{slot(1, 212, <CatLoaf cat={B} eyes={eyes(1)} look={-1.5} />)}</>)
+          : variant === 1 ? (<>{slot(0, 92, <CatLoaf cat={A} eyes={eyes(0)} />)}{slot(1, 210, <CatSit cat={B} eyes={eyes(1)} look={-1.5} headClass="cat-headtilt-b" />)}</>)
+          : (<>{slot(0, 100, <CatSide cat={A} mode="stand" eyes={eyes(0)} />)}{slot(1, 214, <CatSit cat={B} eyes={eyes(1)} look={-2} headClass="cat-watch" />)}</>)
         )}
-        {mood === "sleeping" && (
+        {scene === "sleeping" && (
           <>
-            <ellipse cx={140} cy={132} rx={92} ry={14} fill="var(--lavender)" />
-            {cat(0, xa, <LoafCat p={CAT_A} />)}
-            {cat(1, xb, <LoafCat p={CAT_B} />, true)}
+            <ellipse cx={150} cy={152} rx={110} ry={16} fill="var(--lavender)" />
+            {slot(0, 100, <CatSleep cat={A} />, { scale: 0.92 })}
+            {slot(1, 206, <CatSleep cat={B} />, { flip: true, scale: 0.92 })}
             {[0, 1, 2].map((i) => (
-              <text key={i} x={190 + i * 10} y={70 - i * 8} fontSize={12 + i * 3} fontWeight={800} fill="var(--muted)" className="float-up" style={{ ...fb("50% 50%"), animationDelay: `${i}s` }}>z</text>
+              <text key={i} x={150 + i * 11} y={74 - i * 9} fontSize={12 + i * 3} fontWeight={800} fill="var(--muted)" className="float-up" style={{ ...fb("50% 50%"), animationDelay: `${i}s` }}>z</text>
             ))}
           </>
         )}
-        {mood === "playing" && (
+        {scene === "playing" && (
           <>
-            {cat(0, xa, <SitCat p={CAT_A} eyes="open" look={4} headMotion="cat-watch" />)}
-            {cat(1, xb, <PlayCat p={CAT_B} />)}
-            <g transform="translate(240 126)">
+            {slot(0, 92, <g className="cat-pounce" style={fb("50% 100%")}><CatSide cat={A} mode="bat" eyes={eyes(0)} /></g>, { scale: 0.92 })}
+            <g transform="translate(176 151)">
               <g className="yarn-roll" style={fb("50% 50%")}>
-                <circle r={11} fill="#ffb3a7" />
-                <path d="M-9 -5 q9 4 17 0 M-10 2 q10 4 20 -1 M-4 -10 q-2 10 2 20" stroke="#fff" strokeOpacity={0.6} strokeWidth={1.4} fill="none" />
+                <circle r={10} fill="#4b74c9" />
+                <path d="M-8 -4 q8 4 16 0 M-9 2 q9 4 18 -1 M-3 -9 q-2 9 2 18" stroke="#9db7ec" strokeWidth={1.4} fill="none" />
               </g>
-              <path d="M-4 2 q-10 6 -22 0 q-8 -4 -14 2" stroke="#ffb3a7" strokeWidth={1.6} fill="none" />
+              <path d="M-4 6 q-14 6 -30 2" stroke="#4b74c9" strokeWidth={1.4} fill="none" />
             </g>
+            {slot(1, 240, <CatSit cat={B} eyes={eyes(1)} look={-3} headClass="cat-watch" />, { scale: 0.95 })}
+          </>
+        )}
+        {scene === "cuddling" && (
+          <>
+            {slot(0, 120, <CatSit cat={A} eyes={eyes(0, "happy")} headClass="" />, { className: "cat-lean-a purr" })}
+            {slot(1, 184, <CatSit cat={B} eyes={eyes(1, "happy")} headClass="" />, { className: "cat-lean-b purr" })}
+            <Heart x={152} y={22} s={1.3} />
+            <Heart x={137} y={32} s={0.8} delay={1} />
+            <Heart x={167} y={34} s={0.9} delay={2} />
+          </>
+        )}
+        {scene === "eating" && (
+          <>
+            {slot(0, 82, <CatSide cat={A} mode="eat" />, { scale: 0.84 })}
+            <Bowl x={136} />
+            {slot(1, 200, <CatSide cat={B} mode="eat" />, { scale: 0.84 })}
+            <Bowl x={258} />
           </>
         )}
         {poked && (
-          <g key={poked.n} transform={`translate(${poked.who === 0 ? xa : xb} 40)`}>
+          <g key={poked.n} transform={`translate(${poked.who === 0 ? 92 : 212} 14)`}>
             <g className="bubble-pop" style={fb("50% 100%")}>
-              <rect x={-26} y={-16} width={52} height={22} rx={11} fill="var(--card)" stroke="var(--line)" />
-              <text x={0} y={0} textAnchor="middle" fontSize={11} fontWeight={800} fill="var(--ink)">prrr</text>
+              <rect x={-24} y={-15} width={48} height={22} rx={11} fill="var(--card)" stroke="var(--line)" />
+              <text x={0} y={0} textAnchor="middle" fontSize={11} fontWeight={800} fill="var(--ink)">{poked.n % 2 ? "miau" : "prrr"}</text>
             </g>
           </g>
         )}
       </svg>
       <figcaption className="mt-1 text-sm text-[var(--muted)]">
-        {nm?.length ? `${nm.join(" e ")} ${caption[mood]}` : `Os gatos ${caption[mood]}`}
+        {cats.some((c) => c.name) ? `${cats.map((c) => c.name).filter(Boolean).join(" e ")} ${CAPTION[scene]}` : `Os gatos ${CAPTION[scene]}`}
       </figcaption>
     </figure>
   );

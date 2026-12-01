@@ -3,48 +3,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useApp } from "@/lib/app-context";
 import { celebrate } from "@/lib/celebrate";
-import { CAT_A, CAT_B, type Palette } from "./Cats";
+import { catKeys } from "./Cats";
+import { CatSide } from "./CatArt";
 
 export const WALK_KEY = "elo-cats-walk";
 export function walkingEnabled() {
   try { return localStorage.getItem(WALK_KEY) !== "off"; } catch { return true; }
-}
-
-const FEATURE = "#3b2f3a";
-const fb = (origin: string): React.CSSProperties => ({ transformBox: "fill-box", transformOrigin: origin });
-
-/** Gato de lado, andando (olhando para a direita). */
-function SideCat({ p, still }: { p: Palette; still: boolean }) {
-  const leg = (x: number, cls: string) => (
-    <g className={still ? undefined : cls} style={fb("50% 0%")}>
-      <rect x={x} y={26} width={6} height={14} rx={3} fill={p.fur} />
-    </g>
-  );
-  return (
-    <svg width={74} height={48} viewBox="0 0 74 48" style={{ overflow: "visible" }}>
-      {leg(14, "leg-b")}
-      {leg(44, "leg-a")}
-      <g className={still ? undefined : "walk-bob"}>
-        <path d="M14 22 C2 20 2 6 8 2" stroke={p.fur} strokeWidth={6} fill="none" strokeLinecap="round" className="cat-tail" style={fb("100% 100%")} />
-        <ellipse cx={34} cy={24} rx={22} ry={11.5} fill={p.fur} />
-        <ellipse cx={36} cy={28} rx={13} ry={5} fill={p.belly} opacity={0.8} />
-        <g transform="translate(57 15)">
-          <path d="M-9 -4 L-8 -16 L-1 -9 Z M9 -4 L8 -16 L1 -9 Z" fill={p.fur} stroke={p.fur} strokeWidth={3} strokeLinejoin="round" />
-          <path d="M-7 -6 L-6.5 -12 L-3 -8.5 Z M7 -6 L6.5 -12 L3 -8.5 Z" fill={p.ear} />
-          <circle r={11.5} fill={p.fur} />
-          {still ? (
-            <g stroke={FEATURE} strokeWidth={1.8} strokeLinecap="round" fill="none"><path d="M-6 -1 q2.5 -3 5 0" /><path d="M2 -1 q2.5 -3 5 0" /></g>
-          ) : (
-            <g fill={FEATURE}><ellipse cx={-3} cy={-1} rx={2} ry={2.5} /><ellipse cx={5} cy={-1} rx={2} ry={2.5} /></g>
-          )}
-          <path d="M0.5 3 h3 l-1.5 1.8 z" fill="#ff9fb4" />
-          <ellipse cx={-6} cy={4} rx={3} ry={1.8} fill="#ff9fb4" opacity={0.5} />
-        </g>
-      </g>
-      {leg(20, "leg-a")}
-      {leg(50, "leg-b")}
-    </svg>
-  );
 }
 
 type Walk = { id: number; dir: 1 | -1; pet: 0 | 1; dur: number; from: number; to: number };
@@ -87,8 +51,9 @@ export function WalkingCats() {
   }, [path, walk, schedule]);
 
   if (path.startsWith("/checkin")) return null;
-  const pal = walk?.pet === 1 ? CAT_B : CAT_A;
-  const name = pets[walk?.pet ?? 0]?.name ?? pets[0]?.name;
+  const cats = catKeys([pets[0]?.name, pets[1]?.name]);
+  const who = cats[walk?.pet ?? 0];
+  const name = who.name;
 
   return (
     <div ref={box} className="pointer-events-none absolute inset-x-0 bottom-0 h-[90px] overflow-hidden" aria-hidden={!walk}>
@@ -113,7 +78,9 @@ export function WalkingCats() {
               setTimeout(() => { setPaused(false); setBubble(null); }, 1700);
             }}
           >
-            <SideCat p={pal} still={paused} />
+            <svg width={96} height={60} viewBox="-100 -118 200 124" style={{ overflow: "visible" }}>
+              <CatSide cat={who.key} mode={paused ? "stand" : "walk"} eyes={paused ? "meow" : "open"} />
+            </svg>
           </button>
         </div>
       )}
