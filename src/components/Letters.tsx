@@ -146,7 +146,7 @@ export function PigeonWaiting({ count, onOpen }: { count: number; onOpen: () => 
   const [leaving, setLeaving] = useState(false);
   return (
     <button
-      className={`absolute right-2 top-2 z-10 ${leaving ? "pigeon-away" : "pigeon-hover"}`}
+      className={`absolute left-1/2 top-0 z-10 -translate-x-1/2 ${leaving ? "pigeon-away" : "pigeon-hover"}`}
       onClick={() => { setLeaving(true); setTimeout(onOpen, 650); }}
       aria-label={count > 1 ? `${count} cartas chegaram, abrir` : "Chegou uma carta, abrir"}
       data-testid="pigeon-letter"
@@ -160,9 +160,9 @@ export function PigeonWaiting({ count, onOpen }: { count: number; onOpen: () => 
 /** Pombinho pequeno voando: a carta que você mandou ainda não foi aberta. */
 export function PigeonOnTheWay({ name }: { name: string }) {
   return (
-    <div className="pointer-events-none absolute left-3 top-2 z-10 flex items-center gap-1.5" data-testid="pigeon-sent" aria-label={`Sua carta ainda não foi aberta por ${name}`}>
+    <div className="pointer-events-none absolute left-1/2 top-0.5 z-10 flex -translate-x-1/2 items-center gap-1" data-testid="pigeon-sent" aria-label={`Sua carta ainda não foi aberta por ${name}`}>
       <div className="pigeon-hover"><Pigeon size={44} id="sent" /></div>
-      <span className="rounded-full bg-[var(--card)] px-2.5 py-1 text-[11px] font-bold text-[var(--muted)] shadow-[var(--shadow)]">a caminho de {name}</span>
+      <span className="whitespace-nowrap rounded-full bg-[var(--card)] px-2 py-0.5 text-[10px] font-bold text-[var(--muted)] shadow-[var(--shadow)]">a caminho de {name}</span>
     </div>
   );
 }

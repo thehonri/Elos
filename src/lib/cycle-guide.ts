@@ -128,6 +128,11 @@ export function dayInfo(cycles: CycleRow[], contraception: Contraception, avg: n
   let day = diffDays(date, cur.start_date) + 1;
   const predicted = date > today;
   let start = cur.start_date;
+  // se hoje já passou do previsto (atraso), o ciclo atual continua até ela marcar "desceu"
+  const lateToday = diffDays(today, cur.start_date) + 1 > length;
+  if (predicted && day > length && lateToday) {
+    return { date, day, length, phase: contraception === "hormonal_pill" ? "pausa" : "lutea_final", stage: "TPM · pode descer nos próximos dias", predicted };
+  }
   if (predicted && day > length) {
     const k = Math.floor((day - 1) / length);
     day = day - k * length;

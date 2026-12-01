@@ -119,7 +119,12 @@ export default function Cofre() {
               <button type="button" key={k.id} className={`min-h-[60px] rounded-[18px] px-3 text-left text-sm font-bold transition-transform ${kind === k.id ? "ring-2 ring-[var(--accent)]" : "opacity-70"}`} style={{ background: kindTone[k.id] }} onClick={() => setKind(k.id)} data-testid={`vault-${k.id}`}>{k.label}</button>
             ))}
           </div>
-          {kind === "photo" && <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} aria-label="Foto" />}
+          {kind === "photo" && (
+            <label className="btn btn-soft cursor-pointer">
+              {file ? `Foto: ${file.name.slice(0, 22)}` : "Escolher foto"}
+              <input type="file" accept="image/*" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} aria-label="Foto" />
+            </label>
+          )}
           {kind === "photo" && pets.length > 0 && (
             <div className="flex flex-wrap gap-2">{pets.map((p) => <button type="button" key={p.id} className="chip" aria-pressed={petId === p.id} onClick={() => setPetId(petId === p.id ? null : p.id)}>{p.name}</button>)}</div>
           )}

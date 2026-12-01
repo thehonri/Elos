@@ -68,3 +68,8 @@ test("conteúdo: nada de dieta, peso, corpo ou linguagem contraceptiva", () => {
   assert.ok(!/dieta|peso\b|emagrec|calorias|dia seguro|seguro para|engravid|fértil/i.test(all), all.match(/dieta|peso\b|emagrec|calorias|dia seguro|seguro para|engravid|fértil/i)?.[0]);
   assert.ok(G.LEVEL_LABEL.leve);
 });
+
+test("atrasada: previsão futura continua TPM, sem 'dar a volta' no ciclo", () => {
+  const i = dayInfo([c("2026-10-27")], "none", 29, "2026-12-03", "2026-11-30")!; // hoje = dia 35 de 29
+  assert.equal(i.phase, "lutea_final");
+});

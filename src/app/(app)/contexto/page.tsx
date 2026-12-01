@@ -348,9 +348,9 @@ export default function Contexto() {
         {editPet && (
           <div className="flex flex-col gap-3">
             <input className="input" placeholder="Nome" maxLength={40} value={editPet.name} onChange={(e) => setEditPet({ ...editPet, name: e.target.value })} aria-label="Nome do gato" data-testid="pet-name" />
-            <label className="text-sm">
-              {editPet.pet?.photo_path ? "Trocar foto" : "Foto (opcional)"}
-              <input type="file" accept="image/*" className="mt-1 block w-full text-sm" onChange={(e) => setEditPet({ ...editPet, file: e.target.files?.[0] ?? null })} />
+            <label className="btn btn-soft cursor-pointer">
+              {editPet.file ? `Foto: ${editPet.file.name.slice(0, 22)}` : editPet.pet?.photo_path ? "Trocar foto" : "Escolher foto (opcional)"}
+              <input type="file" accept="image/*" className="sr-only" onChange={(e) => setEditPet({ ...editPet, file: e.target.files?.[0] ?? null })} />
             </label>
             <button className="btn mt-1" onClick={savePet} data-testid="pet-save">Salvar</button>
             {editPet.pet && <button className="btn btn-ghost" onClick={() => deletePet(editPet.pet!)}>Remover {editPet.pet.name}</button>}

@@ -146,10 +146,12 @@ export function radar(p: Prediction, contraception: Contraception, from: string,
   for (let i = 0; i < days; i++) {
     const date = addDays(from, i);
     let day = diffDays(date, p.currentStart) + 1;
-    if (day > p.stats.length) day = day - p.stats.length;
-    const phase = phaseFor(day, p.stats.length, contraception, false);
+    // atrasada: a menstruação ainda não veio, então não "damos a volta" no ciclo
+    const overdue = day > p.stats.length && (p.late || date <= p.nextRange[1]);
+    if (day > p.stats.length && !overdue) day = day - p.stats.length;
+    const phase = overdue ? (contraception === "hormonal_pill" ? "pausa" : "lutea_final") : phaseFor(day, p.stats.length, contraception, false);
     let note: string | undefined;
-    if (date >= p.nextRange[0] && date <= p.nextRange[1]) note = "pode descer";
+    if ((date >= p.nextRange[0] && date <= p.nextRange[1]) || overdue) note = "pode descer";
     out.push({ date, day, phase, note });
   }
   return out;

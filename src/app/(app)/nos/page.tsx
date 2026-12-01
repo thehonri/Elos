@@ -296,7 +296,7 @@ export default function Nos() {
       {share?.paused_at && <p className="-mt-3 self-center rounded-full bg-[var(--chip)] px-4 py-1.5 text-xs font-semibold">compartilhamento pausado</p>}
 
       {/* a sala: os dois e os gatos */}
-      <section className="relative rounded-[32px] px-5 pb-3 pt-6" style={{ background: "linear-gradient(180deg, var(--card) 0%, var(--mint) 100%)", boxShadow: "var(--shadow)" }}>
+      <section className={`relative rounded-[32px] px-5 pb-3 ${unread.length || sentPending ? "pt-12" : "pt-6"}`} style={{ background: "linear-gradient(180deg, var(--card) 0%, var(--mint) 100%)", boxShadow: "var(--shadow)" }}>
         {unread.length > 0 && <PigeonWaiting key={unread[0].id} count={unread.length} onOpen={openNextLetter} />}
         {sentPending && unread.length === 0 && <PigeonOnTheWay name={who} />}
         <div className="grid grid-cols-2 text-center">
